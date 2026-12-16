@@ -142,6 +142,15 @@ public class CustomApiConfig { // NOPMD
 	@Value("${testconnection.argoCDApi}")
 	private String argoCDTestConnection;
 
+	/** Absolute URL: Slingshot is a SaaS tool, so the connection has no base url of its own. */
+	@Value("${testconnection.slingshotApi}")
+	@Getter
+	private String slingshotTestConnection;
+
+	@Value("${slingshot.baseUrl}")
+	@Getter
+	private String slingshotBaseUrl;
+
 	private Map<String, String> notificationSubject;
 
 	@Value("${notification.switch}")

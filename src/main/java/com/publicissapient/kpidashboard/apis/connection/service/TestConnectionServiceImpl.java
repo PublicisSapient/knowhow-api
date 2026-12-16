@@ -88,6 +88,7 @@ public class TestConnectionServiceImpl implements TestConnectionService {
 
 	private String getApiUrl(Connection connection, String toolName) {
 		return switch (toolName) {
+			case Constant.TOOL_SLINGSHOT -> customApiConfig.getSlingshotTestConnection();
 			case Constant.TOOL_BITBUCKET -> createBitBucketUrl(connection);
 			case Constant.TOOL_AZURE, Constant.TOOL_AZUREREPO, Constant.TOOL_AZUREPIPELINE ->
 					createAzureApiUrl(connection.getBaseUrl(), toolName);
