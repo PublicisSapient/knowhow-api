@@ -204,6 +204,59 @@ public class TestConnectionServiceImplTest {
 	}
 
 	@Test
+	public void validateConnectionSlingshot_TokenOnly_ValidWithoutUsername()
+			throws URISyntaxException {
+		String url = "https://sapientaiproducts.com/save/api/v1/projects";
+		when(customApiConfig.getSlingshotTestConnection()).thenReturn(url);
+		when(restTemplate.exchange(
+						org.mockito.ArgumentMatchers.eq(new URI(url)),
+						org.mockito.ArgumentMatchers.eq(HttpMethod.GET),
+						org.mockito.ArgumentMatchers.any(HttpEntity.class),
+						org.mockito.ArgumentMatchers.eq(String.class)))
+				.thenReturn(new ResponseEntity<>("[]", HttpStatus.OK));
+		Connection slingshot = new Connection();
+		slingshot.setType(Constant.TOOL_SLINGSHOT);
+		slingshot.setPassword("pat_testToken");
+
+		ServiceResponse response =
+				testConnectionServiceImpl.validateConnection(slingshot, Constant.TOOL_SLINGSHOT);
+
+		assertThat("status: ", response.getSuccess(), equalTo(true));
+	}
+
+	@Test
+	public void validateConnectionSlingshot_RejectedToken_Invalid() throws URISyntaxException {
+		String url = "https://sapientaiproducts.com/save/api/v1/projects";
+		when(customApiConfig.getSlingshotTestConnection()).thenReturn(url);
+		when(restTemplate.exchange(
+						org.mockito.ArgumentMatchers.eq(new URI(url)),
+						org.mockito.ArgumentMatchers.eq(HttpMethod.GET),
+						org.mockito.ArgumentMatchers.any(HttpEntity.class),
+						org.mockito.ArgumentMatchers.eq(String.class)))
+				.thenThrow(
+						new org.springframework.web.client.HttpClientErrorException(HttpStatus.UNAUTHORIZED));
+		Connection slingshot = new Connection();
+		slingshot.setPassword("pat_wrongToken");
+
+		ServiceResponse response =
+				testConnectionServiceImpl.validateConnection(slingshot, Constant.TOOL_SLINGSHOT);
+
+		assertThat("status: ", response.getSuccess(), equalTo(false));
+	}
+
+	@Test
+	public void validateConnectionSlingshot_NoToken_NotCalled() {
+		when(customApiConfig.getSlingshotTestConnection())
+				.thenReturn("https://sapientaiproducts.com/save/api/v1/projects");
+
+		ServiceResponse response =
+				testConnectionServiceImpl.validateConnection(new Connection(), Constant.TOOL_SLINGSHOT);
+
+		assertThat("status: ", response.getSuccess(), equalTo(false));
+		Mockito.verifyNoInteractions(restTemplate);
+	}
+
+	@Test
 	public void validateConnectionArgoCD() {
 		ServiceResponse response =
 				testConnectionServiceImpl.validateConnection(conn, Constant.TOOL_ARGOCD);

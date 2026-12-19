@@ -182,7 +182,9 @@ public class TestConnectionServiceImpl implements TestConnectionService {
 			String apiUrl, String password, Connection connection, String toolName) {
 		if (toolName.equals(Constant.TOOL_SONAR)
 				|| toolName.equals(Constant.TOOL_ZEPHYR)
-				|| toolName.equals(Constant.TOOL_GITLAB)) {
+				|| toolName.equals(Constant.TOOL_GITLAB)
+				|| toolName.equals(Constant.TOOL_SLINGSHOT)) {
+			// Slingshot only has a personal access token: no username to check
 			return checkDetailsForTool(apiUrl, password);
 		} else if (toolName.equals(Constant.TOOL_RALLY)) {
 			return true;
@@ -218,6 +220,11 @@ public class TestConnectionServiceImpl implements TestConnectionService {
 			}
 			case Constant.TOOL_SONAR -> {
 				isValid = validateSonarConnection(connection, apiUrl, password);
+				yield getStatusCode(isValid);
+			}
+			case Constant.TOOL_SLINGSHOT -> {
+				// the personal access token is sent as a bearer token
+				isValid = testConnectionWithBearerToken(apiUrl, password);
 				yield getStatusCode(isValid);
 			}
 			case Constant.TOOL_RALLY -> {
