@@ -434,6 +434,39 @@ public class KPIExcelData {
 	@JsonProperty("Workflow")
 	private String workflow;
 
+	@JsonProperty("Total Runs")
+	private String totalRuns;
+
+	@JsonProperty("Completed Runs")
+	private String completedRuns;
+
+	@JsonProperty("Failed Runs")
+	private String failedRuns;
+
+	@JsonProperty("Success Rate %")
+	private String successRatePercentage;
+
+	@JsonProperty("Avg Prompt Tokens")
+	private String avgPromptTokens;
+
+	@JsonProperty("Avg Completion Tokens")
+	private String avgCompletionTokens;
+
+	@JsonProperty("Avg Reasoning Tokens")
+	private String avgReasoningTokens;
+
+	@JsonProperty("Avg Tokens per Run")
+	private String avgTokensPerRun;
+
+	@JsonProperty("Cost (USD)")
+	private String costUsd;
+
+	@JsonProperty("Model")
+	private String model;
+
+	@JsonProperty("Share %")
+	private String sharePercentage;
+
 	@JsonProperty("Suite Name")
 	private String suiteName;
 

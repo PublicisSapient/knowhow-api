@@ -1499,6 +1499,29 @@ public enum KPIExcelColumn {
 					"Acceptance Criteria Revisions",
 					"Substantive Revisions",
 					"DOR Outcome")),
+	WORKFLOW_RUNS_SUCCESS_RATE(
+			"kpi229",
+			Arrays.asList(
+					"Days/Weeks",
+					"Workflow",
+					"Total Runs",
+					"Completed Runs",
+					"Failed Runs",
+					"Success Rate %")),
+	WORKFLOW_TOKENS_PER_RUN(
+			"kpi230",
+			Arrays.asList(
+					"Days/Weeks",
+					"Workflow",
+					"Completed Runs",
+					"Avg Prompt Tokens",
+					"Avg Completion Tokens",
+					"Avg Reasoning Tokens",
+					"Avg Tokens per Run")),
+	WORKFLOW_AI_COST(
+			"kpi231", Arrays.asList("Days/Weeks", "Workflow", "Completed Runs", "Cost (USD)")),
+	WORKFLOW_LLM_MODEL_MIX(
+			"kpi232", Arrays.asList("Days/Weeks", "Model", "Completed Runs", "Share %", "Cost (USD)")),
 	;
 
 	// @formatter:on
