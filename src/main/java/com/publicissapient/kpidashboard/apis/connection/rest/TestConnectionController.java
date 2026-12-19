@@ -273,6 +273,31 @@ public class TestConnectionController {
 				.body(testConnectionService.validateConnection(connection, Constant.TOOL_GITLAB));
 	}
 
+	@Operation(
+			description = "Validate Slingshot Connection",
+			summary = "Validates the personal access token of a Slingshot connection.")
+	@ApiResponses(
+			value = {
+				@ApiResponse(responseCode = "200", description = "Connection validated successfully"),
+				@ApiResponse(responseCode = "400", description = "Invalid connection details provided"),
+				@ApiResponse(
+						responseCode = "500",
+						description = "Internal server error occurred while validating connection")
+			})
+	@PostMapping("/slingshot")
+	@PreAuthorize("hasPermission(#connectionDTO,'CONNECTION_ACCESS')")
+	public ResponseEntity<ServiceResponse> validateSlingshotConnection(
+			@Parameter(description = "Connection details for Slingshot", required = true)
+					@NotNull
+					@RequestBody
+					ConnectionDTO connectionDTO) {
+		log.info("validating Slingshot connections credentials");
+		final ModelMapper modelMapper = new ModelMapper();
+		final Connection connection = modelMapper.map(connectionDTO, Connection.class);
+		return ResponseEntity.status(HttpStatus.OK)
+				.body(testConnectionService.validateConnection(connection, Constant.TOOL_SLINGSHOT));
+	}
+
 	/**
 	 * Validate Bitbucket connection
 	 *
