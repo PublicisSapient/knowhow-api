@@ -93,7 +93,7 @@ class SlingshotProjectServiceTest {
 	void returnsAllProjectsWithOnlyIdNameAndGitUrl() throws Exception {
 		givenConnectionWithToken();
 		server
-				.expect(requestTo(BASE_URL + "/projects"))
+				.expect(requestTo(BASE_URL + "/projects?category=slingshot"))
 				.andExpect(method(HttpMethod.GET))
 				.andExpect(header(HttpHeaders.AUTHORIZATION, "Bearer plain-token"))
 				.andRespond(withSuccess(PROJECTS_RESPONSE, MediaType.APPLICATION_JSON));
@@ -126,7 +126,9 @@ class SlingshotProjectServiceTest {
 	@Test
 	void returnsEmptyListWhenSlingshotCallFails() {
 		givenConnectionWithToken();
-		server.expect(requestTo(BASE_URL + "/projects")).andRespond(withServerError());
+		server
+				.expect(requestTo(BASE_URL + "/projects?category=slingshot"))
+				.andRespond(withServerError());
 
 		assertTrue(service.getProjects(connectionId).isEmpty());
 		server.verify();

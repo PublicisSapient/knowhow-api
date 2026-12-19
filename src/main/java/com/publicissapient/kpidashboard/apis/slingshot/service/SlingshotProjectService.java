@@ -27,7 +27,7 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class SlingshotProjectService {
 
-	private static final String PROJECTS_PATH = "/projects";
+	private static final String PROJECTS_PATH = "/projects?category=slingshot";
 	private static final ParameterizedTypeReference<List<SlingshotProjectDto>> PROJECT_LIST_TYPE =
 			new ParameterizedTypeReference<>() {};
 
