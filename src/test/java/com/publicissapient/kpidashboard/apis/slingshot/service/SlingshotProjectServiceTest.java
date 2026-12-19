@@ -37,28 +37,29 @@ import com.publicissapient.kpidashboard.common.repository.connection.ConnectionR
 class SlingshotProjectServiceTest {
 
 	private static final String BASE_URL = "https://slingshot.test/api/v1";
-	private static final String PROJECTS_RESPONSE = """
+	private static final String PROJECTS_RESPONSE =
+			"""
 			[
-			  {
-			    "id": "40e99128-7a65-40d2-b62d-d06c5853b18b",
-			    "client_id": "b97fbef7-cad9-4e56-9850-39e86c8fdf61",
-			    "name": "knowhow-test",
-			    "description": "",
-			    "giturl": "https://github.com/PublicisSapient/knowhow-auth-api.git",
-			    "credential_id": "a48e7bef-2a89-45f7-9ccc-272299bdcafb",
-			    "display_data": { "tags": [], "type": "user", "category": "slingshot" },
-			    "tasks_synced_at": null,
-			    "created_at": "2026-12-08T07:02:09.633Z",
-			    "sync_locked": false,
-			    "accessgroup": { "readaccess": { "users": [] } }
-			  },
-			  {
-			    "id": "ee3c4753-4792-401d-bf4a-240407c11058",
-			    "name": "Default Sustain Project",
-			    "giturl": "",
-			    "credential_id": null,
-			    "display_data": { "type": "user", "category": "sustain" }
-			  }
+				{
+					"id": "40e99128-7a65-40d2-b62d-d06c5853b18b",
+					"client_id": "b97fbef7-cad9-4e56-9850-39e86c8fdf61",
+					"name": "knowhow-test",
+					"description": "",
+					"giturl": "https://github.com/PublicisSapient/knowhow-auth-api.git",
+					"credential_id": "a48e7bef-2a89-45f7-9ccc-272299bdcafb",
+					"display_data": { "tags": [], "type": "user", "category": "slingshot" },
+					"tasks_synced_at": null,
+					"created_at": "2026-12-08T07:02:09.633Z",
+					"sync_locked": false,
+					"accessgroup": { "readaccess": { "users": [] } }
+				},
+				{
+					"id": "ee3c4753-4792-401d-bf4a-240407c11058",
+					"name": "Default Sustain Project",
+					"giturl": "",
+					"credential_id": null,
+					"display_data": { "type": "user", "category": "sustain" }
+				}
 			]
 			""";
 
@@ -74,13 +75,16 @@ class SlingshotProjectServiceTest {
 	void setUp() {
 		RestTemplate restTemplate = new RestTemplate();
 		server = MockRestServiceServer.bindTo(restTemplate).build();
-		service = new SlingshotProjectService(connectionRepository, restTemplate, restAPIUtils, customApiConfig);
+		service =
+				new SlingshotProjectService(
+						connectionRepository, restTemplate, restAPIUtils, customApiConfig);
 	}
 
 	private void givenConnectionWithToken() {
 		Connection connection = new Connection();
 		connection.setPassword("encrypted-token");
-		when(connectionRepository.findById(new ObjectId(connectionId))).thenReturn(Optional.of(connection));
+		when(connectionRepository.findById(new ObjectId(connectionId)))
+				.thenReturn(Optional.of(connection));
 		when(restAPIUtils.decryptPassword("encrypted-token")).thenReturn("plain-token");
 		when(customApiConfig.getSlingshotBaseUrl()).thenReturn(BASE_URL);
 	}
@@ -88,7 +92,9 @@ class SlingshotProjectServiceTest {
 	@Test
 	void returnsAllProjectsWithOnlyIdNameAndGitUrl() throws Exception {
 		givenConnectionWithToken();
-		server.expect(requestTo(BASE_URL + "/projects")).andExpect(method(HttpMethod.GET))
+		server
+				.expect(requestTo(BASE_URL + "/projects"))
+				.andExpect(method(HttpMethod.GET))
 				.andExpect(header(HttpHeaders.AUTHORIZATION, "Bearer plain-token"))
 				.andRespond(withSuccess(PROJECTS_RESPONSE, MediaType.APPLICATION_JSON));
 
@@ -96,12 +102,17 @@ class SlingshotProjectServiceTest {
 
 		server.verify();
 		assertEquals(2, projects.size());
-		assertEquals(new SlingshotProjectDto("40e99128-7a65-40d2-b62d-d06c5853b18b", "knowhow-test",
-				"https://github.com/PublicisSapient/knowhow-auth-api.git"), projects.get(0));
+		assertEquals(
+				new SlingshotProjectDto(
+						"40e99128-7a65-40d2-b62d-d06c5853b18b",
+						"knowhow-test",
+						"https://github.com/PublicisSapient/knowhow-auth-api.git"),
+				projects.get(0));
 		assertEquals("", projects.get(1).getGitUrl());
 
-		List<Map<String, Object>> serialized = new ObjectMapper()
-				.readValue(new ObjectMapper().writeValueAsString(projects), new TypeReference<>() {});
+		List<Map<String, Object>> serialized =
+				new ObjectMapper()
+						.readValue(new ObjectMapper().writeValueAsString(projects), new TypeReference<>() {});
 		assertEquals(List.of("id", "name", "giturl"), List.copyOf(serialized.get(0).keySet()));
 	}
 

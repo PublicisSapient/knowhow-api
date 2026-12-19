@@ -55,11 +55,16 @@ public class SlingshotProjectService {
 
 		String url = customApiConfig.getSlingshotBaseUrl() + PROJECTS_PATH;
 		try {
-			List<SlingshotProjectDto> projects = restTemplate
-					.exchange(url, HttpMethod.GET, new HttpEntity<>(headers), PROJECT_LIST_TYPE).getBody();
+			List<SlingshotProjectDto> projects =
+					restTemplate
+							.exchange(url, HttpMethod.GET, new HttpEntity<>(headers), PROJECT_LIST_TYPE)
+							.getBody();
 			return projects == null ? List.of() : projects;
 		} catch (RestClientException ex) {
-			log.error("Error while fetching slingshot projects for connection {}: {}", connectionId, ex.getMessage());
+			log.error(
+					"Error while fetching slingshot projects for connection {}: {}",
+					connectionId,
+					ex.getMessage());
 			return List.of();
 		}
 	}

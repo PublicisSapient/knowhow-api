@@ -28,20 +28,28 @@ public class SlingshotProjectController {
 
 	private final SlingshotProjectService slingshotProjectService;
 
-	@Operation(summary = "Get Slingshot Projects",
-			description = "Fetches the Slingshot projects (id, name, giturl) accessible with the given connection.")
+	@Operation(
+			summary = "Get Slingshot Projects",
+			description =
+					"Fetches the Slingshot projects (id, name, giturl) accessible with the given connection.")
 	@GetMapping(value = "/{connectionId}", produces = MediaType.APPLICATION_JSON_VALUE)
 	public ResponseEntity<ServiceResponse> getSlingshotProjects(
-			@Parameter(description = "Slingshot Connection ID", required = true, example = "64b0c7f5e1b2c3d4e5f67890")
-			@PathVariable("connectionId") String connectionId) {
+			@Parameter(
+							description = "Slingshot Connection ID",
+							required = true,
+							example = "64b0c7f5e1b2c3d4e5f67890")
+					@PathVariable("connectionId")
+					String connectionId) {
 		if (!ObjectId.isValid(connectionId)) {
-			return ResponseEntity.badRequest().body(new ServiceResponse(false, "Invalid connection id", null));
+			return ResponseEntity.badRequest()
+					.body(new ServiceResponse(false, "Invalid connection id", null));
 		}
 
 		List<SlingshotProjectDto> projects = slingshotProjectService.getProjects(connectionId);
-		ServiceResponse response = projects.isEmpty()
-				? new ServiceResponse(false, "No slingshot projects found", null)
-				: new ServiceResponse(true, "Fetched successfully", projects);
+		ServiceResponse response =
+				projects.isEmpty()
+						? new ServiceResponse(false, "No slingshot projects found", null)
+						: new ServiceResponse(true, "Fetched successfully", projects);
 		return ResponseEntity.status(HttpStatus.OK).body(response);
 	}
 }
