@@ -131,7 +131,7 @@ public abstract class WorkflowUsageKpiService
 	 * The value the maturity of a series is taken from (null when the KPI has no maturity or nothing
 	 * has finished in the periods).
 	 */
-	protected String maturityValue(List<Period> periods) {
+	protected String maturityValue(List<Period> periods, int weeksPerPeriod) {
 		return null;
 	}
 
@@ -265,6 +265,11 @@ public abstract class WorkflowUsageKpiService
 		}
 	}
 
+	/** Calendar weeks one period of a group covers (Weekly 1, Bi-Weekly 2, Monthly 4). */
+	private static int weeksPerPeriod(String filter) {
+		return BI_WEEKLY.equals(filter) ? 2 : MONTHLY.equals(filter) ? 4 : 1;
+	}
+
 	private DataCountGroup group(String filter, List<Period> periods, Context context) {
 		List<DataCount> points = periods.stream().map(p -> point(p, context)).toList();
 		DataCountGroup group = new DataCountGroup();
@@ -274,7 +279,7 @@ public abstract class WorkflowUsageKpiService
 			wrapper.setData(context.projectName());
 			wrapper.setValue(points);
 			// the footer of the card reads the maturity from the series, not from the card
-			String maturityValue = maturityValue(periods);
+			String maturityValue = maturityValue(periods, weeksPerPeriod(filter));
 			String maturity = maturityLevel(maturityValue);
 			if (maturity != null) {
 				wrapper.setMaturity(maturity);
@@ -346,14 +351,6 @@ public abstract class WorkflowUsageKpiService
 	protected static String isoDate(Period period) {
 		return DateUtil.tranformUTCLocalTimeToZFormat(
 				LocalDateTime.parse(period.start() + DateUtil.ZERO_TIME_FORMAT));
-	}
-
-	/** One stacked part of a period (a stacked-column chart reads subFilter and value). */
-	protected static DataCount part(String subFilter, Object value) {
-		DataCount part = new DataCount();
-		part.setSubFilter(subFilter);
-		part.setValue(value);
-		return part;
 	}
 
 	protected static String workflowName(SlingshotTaskRun run, Map<String, String> workflowNames) {

@@ -35,15 +35,14 @@ import com.publicissapient.kpidashboard.common.model.slingshot.SlingshotTaskRun;
 /**
  * Tokens per Run (kpi230): average of the token counts Slingshot reports for a completed run, shown
  * as reported, as a line with the project target. In the stored runs Slingshot's total equals
- * prompt + completion; the prompt, completion and reasoning counts are in the hover and the export
- * as reported, the reasoning count is never added on top.
+ * prompt + completion; the prompt and completion counts are in the hover and the export as
+ * reported.
  */
 @Service
 public class WorkflowTokensPerRunServiceImpl extends WorkflowUsageKpiService {
 
 	private static final String PROMPT = "Prompt";
 	private static final String COMPLETION = "Completion";
-	private static final String REASONING = "Reasoning";
 	private static final String TOTAL = "Total";
 
 	@Override
@@ -77,7 +76,6 @@ public class WorkflowTokensPerRunServiceImpl extends WorkflowUsageKpiService {
 		hover.put("Completed Runs", completed.size());
 		hover.put("Prompt Tokens", avg.get(PROMPT));
 		hover.put("Completion Tokens", avg.get(COMPLETION));
-		hover.put("Reasoning Tokens", avg.get(REASONING));
 		hover.put("Tokens per Run", avg.get(TOTAL));
 
 		DataCount dc = new DataCount();
@@ -108,7 +106,6 @@ public class WorkflowTokensPerRunServiceImpl extends WorkflowUsageKpiService {
 							row.setCompletedRuns(String.valueOf(runs.size()));
 							row.setPromptTokens(String.format("%.2f", avg.get(PROMPT)));
 							row.setCompletionTokens(String.format("%.2f", avg.get(COMPLETION)));
-							row.setReasoningTokens(String.format("%.2f", avg.get(REASONING)));
 							row.setTokensPerRun(String.format("%.2f", avg.get(TOTAL)));
 							rows.add(row);
 						});
@@ -116,24 +113,21 @@ public class WorkflowTokensPerRunServiceImpl extends WorkflowUsageKpiService {
 
 	/**
 	 * Average of the token counts Slingshot reports per run, as they are (2 decimals): prompt,
-	 * completion (reasoning is part of it), reasoning and the run's total.
+	 * completion and the run's total.
 	 */
 	static Map<String, Double> averages(List<SlingshotTaskRun> completedRuns) {
 		double prompt = 0;
 		double completion = 0;
-		double reasoning = 0;
 		double total = 0;
 		for (SlingshotTaskRun run : completedRuns) {
 			prompt += nz(run.getPromptTokens());
 			completion += nz(run.getCompletionTokens());
-			reasoning += nz(run.getReasoningTokens());
 			total += nz(run.getTotalTokens());
 		}
 		int n = Math.max(1, completedRuns.size());
 		Map<String, Double> avg = new LinkedHashMap<>();
 		avg.put(PROMPT, round(prompt / n));
 		avg.put(COMPLETION, round(completion / n));
-		avg.put(REASONING, round(reasoning / n));
 		avg.put(TOTAL, round(total / n));
 		return avg;
 	}

@@ -5422,14 +5422,8 @@
         "isDefault": true
       },
       {
-        "columnName": "Reasoning Tokens",
-        "order": 6,
-        "isShown": true,
-        "isDefault": true
-      },
-      {
         "columnName": "Tokens per Run",
-        "order": 7,
+        "order": 6,
         "isShown": true,
         "isDefault": true
       }

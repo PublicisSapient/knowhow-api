@@ -18,7 +18,6 @@
 
 package com.publicissapient.kpidashboard.apis.jira.scrum.service.slingshot.workflow;
 
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -57,26 +56,25 @@ public class WorkflowRunsPerWorkflowServiceImpl extends WorkflowUsageKpiService 
 				period.runs().stream()
 						.collect(Collectors.groupingBy(r -> workflowName(r, context.workflowNames())));
 
-		List<DataCount> parts = new ArrayList<>();
-		for (String workflow : context.startedWorkflowSeries()) {
-			parts.add(part(workflow, byWorkflow.getOrDefault(workflow, List.of()).size()));
-		}
+		Map<String, Object> value = new LinkedHashMap<>();
+		context.startedWorkflowSeries().forEach(workflow -> value.put(workflow, 0));
 		Map<String, Object> hover = new LinkedHashMap<>();
 		hover.put("Total Runs", period.runs().size());
 		byWorkflow.forEach(
-				(workflow, runs) ->
-						hover.put(
-								workflow,
-								String.format(
-										"%d completed | %d error",
-										runs.stream().filter(WorkflowUsageKpiService::isCompleted).count(),
-										runs.stream().filter(WorkflowUsageKpiService::isError).count())));
+				(workflow, runs) -> {
+					value.put(workflow, runs.size());
+					hover.put(
+							workflow,
+							String.format(
+									"%d completed | %d error",
+									runs.stream().filter(WorkflowUsageKpiService::isCompleted).count(),
+									runs.stream().filter(WorkflowUsageKpiService::isError).count()));
+				});
 
 		DataCount dc = new DataCount();
 		dc.setDate(isoDate(period));
 		dc.setSSprintName(period.label());
-		dc.setData(String.valueOf(period.runs().size()));
-		dc.setValue(parts);
+		dc.setValue(value);
 		dc.setHoverValue(hover);
 		return dc;
 	}

@@ -18,7 +18,6 @@
 
 package com.publicissapient.kpidashboard.apis.jira.scrum.service.slingshot.workflow;
 
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -48,23 +47,22 @@ public class WorkflowAiCostServiceImpl extends WorkflowUsageKpiService {
 
 	@Override
 	protected DataCount point(Period period, Context context) {
-		Map<String, Double> costByWorkflow = new LinkedHashMap<>();
-		context.workflowSeries().forEach(workflow -> costByWorkflow.put(workflow, 0.0));
+		Map<String, Object> value = new LinkedHashMap<>();
+		context.workflowSeries().forEach(workflow -> value.put(workflow, 0.0));
+		double total = 0;
 		int completed = 0;
 		for (SlingshotTaskRun run : period.runs()) {
 			if (!isCompleted(run)) {
 				continue;
 			}
 			completed++;
-			costByWorkflow.merge(
-					workflowName(run, context.workflowNames()), nz(run.getTotalCost()), Double::sum);
+			total += nz(run.getTotalCost());
+			value.merge(
+					workflowName(run, context.workflowNames()),
+					nz(run.getTotalCost()),
+					(a, b) -> (double) a + (double) b);
 		}
-		List<DataCount> parts = new ArrayList<>();
-		double total = 0;
-		for (Map.Entry<String, Double> entry : costByWorkflow.entrySet()) {
-			total += entry.getValue();
-			parts.add(part(entry.getKey(), round(entry.getValue())));
-		}
+		value.replaceAll((k, v) -> round((double) v));
 
 		Map<String, Object> hover = new LinkedHashMap<>();
 		hover.put("Completed Runs", completed);
@@ -73,8 +71,7 @@ public class WorkflowAiCostServiceImpl extends WorkflowUsageKpiService {
 		DataCount dc = new DataCount();
 		dc.setDate(isoDate(period));
 		dc.setSSprintName(period.label());
-		dc.setData(String.valueOf(round(total)));
-		dc.setValue(parts);
+		dc.setValue(value);
 		dc.setHoverValue(hover);
 		return dc;
 	}

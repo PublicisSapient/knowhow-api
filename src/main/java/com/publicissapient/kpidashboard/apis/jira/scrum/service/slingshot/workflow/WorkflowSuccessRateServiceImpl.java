@@ -107,7 +107,7 @@ public class WorkflowSuccessRateServiceImpl extends WorkflowUsageKpiService {
 
 	/** Maturity of a series: the success rate of all runs that finished in its periods. */
 	@Override
-	protected String maturityValue(List<Period> periods) {
+	protected String maturityValue(List<Period> periods, int weeksPerPeriod) {
 		long completed = 0;
 		long failed = 0;
 		for (Period period : periods) {

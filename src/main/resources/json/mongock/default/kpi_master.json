@@ -6379,7 +6379,7 @@
     "yAxisLabel": "Count",
     "showTrend": true,
     "isPositiveTrend": true,
-    "calculateMaturity": false,
+    "calculateMaturity": true,
     "hideOverallFilter": true,
     "kpiSource": "Jenkins",
     "kanban": false,
@@ -6392,6 +6392,13 @@
     "isAdditionalFilterSupport": false,
     "combinedKpiSource": "Slingshot",
     "kpiSubCategoryOrder": 5,
+    "maturityRange": [
+      "-5",
+      "5-10",
+      "10-25",
+      "25-50",
+      "50-"
+    ],
     "thresholdValue": 25,
     "forecastModel": "thetaMethod",
     "upperThresholdBG": "white",
@@ -6416,7 +6423,7 @@
     "kanban": false,
     "groupId": 320,
     "kpiInfo": {
-      "definition": "Average tokens Slingshot reports for a completed workflow run in the period, shown as reported: prompt and completion tokens (the run total is their sum). Reasoning tokens are listed in the table. Runs that ended in error are not counted."
+      "definition": "Average tokens Slingshot reports for a completed workflow run in the period, shown as reported: prompt and completion tokens (the run total is their sum). Runs that ended in error are not counted."
     },
     "kpiFilter": "dropDown",
     "aggregationCriteria": "average",
@@ -6433,7 +6440,7 @@
     "kpiCategory": "Slingshot",
     "kpiSubCategory": "Workflow",
     "kpiUnit": "",
-    "chartType": "stackedColumn",
+    "chartType": "stacked-column",
     "xAxisLabel": "Weeks",
     "yAxisLabel": "Cost",
     "showTrend": false,
@@ -6525,7 +6532,7 @@
     "kpiCategory": "Slingshot",
     "kpiSubCategory": "Workflow",
     "kpiUnit": "Runs",
-    "chartType": "stackedColumn",
+    "chartType": "stacked-column",
     "xAxisLabel": "Weeks",
     "yAxisLabel": "Runs",
     "showTrend": false,

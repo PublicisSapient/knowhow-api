@@ -452,9 +452,6 @@ public class KPIExcelData {
 	@JsonProperty("Completion Tokens")
 	private String completionTokens;
 
-	@JsonProperty("Reasoning Tokens")
-	private String reasoningTokens;
-
 	@JsonProperty("Tokens per Run")
 	private String tokensPerRun;
 

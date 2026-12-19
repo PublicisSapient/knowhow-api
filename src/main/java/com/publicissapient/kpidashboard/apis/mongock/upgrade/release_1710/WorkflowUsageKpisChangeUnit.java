@@ -82,6 +82,8 @@ public class WorkflowUsageKpisChangeUnit {
 										+ " completed and how many ended in error.")
 						.append("showTrend", true)
 						.append("thresholdValue", 25)
+						.append("calculateMaturity", true)
+						.append("maturityRange", Arrays.asList("-5", "5-10", "10-25", "25-50", "50-"))
 						.append("forecastModel", "thetaMethod")
 						.append("upperThresholdBG", "white")
 						.append("lowerThresholdBG", "red"),
@@ -98,8 +100,7 @@ public class WorkflowUsageKpisChangeUnit {
 								"average",
 								320,
 								"Average tokens Slingshot reports for a completed workflow run in the period, shown as"
-										+ " reported: prompt and completion tokens (the run total is their sum). Reasoning"
-										+ " tokens are listed in the table. Runs that ended in error are not"
+										+ " reported: prompt and completion tokens (the run total is their sum). Runs that ended in error are not"
 										+ " counted.")
 						.append("thresholdValue", 1000),
 				Arrays.asList(
@@ -108,7 +109,6 @@ public class WorkflowUsageKpisChangeUnit {
 						"Completed Runs",
 						"Prompt Tokens",
 						"Completion Tokens",
-						"Reasoning Tokens",
 						"Tokens per Run"));
 		upsertKpi(
 				mongoTemplate,
@@ -116,7 +116,7 @@ public class WorkflowUsageKpisChangeUnit {
 						"kpi231",
 						"AI Cost",
 						5,
-						"stackedColumn",
+						"stacked-column",
 						"",
 						"Cost",
 						"sum",
@@ -166,7 +166,7 @@ public class WorkflowUsageKpisChangeUnit {
 						"kpi234",
 						"Runs per Workflow",
 						3,
-						"stackedColumn",
+						"stacked-column",
 						"Runs",
 						"Runs",
 						"sum",

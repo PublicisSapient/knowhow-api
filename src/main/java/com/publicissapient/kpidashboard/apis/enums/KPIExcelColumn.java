@@ -1513,7 +1513,6 @@ public enum KPIExcelColumn {
 					"Completed Runs",
 					"Prompt Tokens",
 					"Completion Tokens",
-					"Reasoning Tokens",
 					"Tokens per Run")),
 	WORKFLOW_AI_COST("kpi231", Arrays.asList("Days/Weeks", "Workflow", "Completed Runs", "Cost")),
 	WORKFLOW_LLM_MODEL_MIX(

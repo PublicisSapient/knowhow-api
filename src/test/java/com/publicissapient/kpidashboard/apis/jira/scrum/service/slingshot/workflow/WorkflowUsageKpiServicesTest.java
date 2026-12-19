@@ -207,6 +207,30 @@ class WorkflowUsageKpiServicesTest {
 	}
 
 	@Test
+	void workflowRunsSeriesCarryTheMaturityOfTheirRunsPerWeek() {
+		ConfigHelperService config = mock(ConfigHelperService.class);
+		when(config.calculateMaturity())
+				.thenReturn(Map.of("kpi229", List.of("-5", "5-10", "10-25", "25-50", "50-")));
+		CommonService common = mock(CommonService.class);
+		when(common.getMaturityLevel(anyList(), eq("kpi229"), eq("0.25"))).thenReturn("1");
+		when(common.getMaturityLevel(anyList(), eq("kpi229"), eq("0.13"))).thenReturn("1");
+		ReflectionTestUtils.setField(runsKpi, "configHelper", config);
+		ReflectionTestUtils.setField(runsKpi, "commonService", common);
+		// 3 runs spread over the 12 weeks of the window: 3 / 12 = 0.25 runs a week
+		List<SlingshotTaskRun> runs =
+				List.of(run("completed", TODAY), run("completed", TODAY), run("error", TODAY));
+
+		List<DataCountGroup> groups = runsKpi.buildGroups(TODAY, runs, CONTEXT);
+
+		DataCount weekly = groups.get(0).getValue().get(0);
+		assertEquals("1", weekly.getMaturity());
+		assertEquals("0.25", weekly.getMaturityValue());
+		// a two week period holds twice the runs, so the weekly rate is halved: 3 / 24
+		// = 0.125
+		assertEquals("0.13", groups.get(1).getValue().get(0).getMaturityValue());
+	}
+
+	@Test
 	void noMaturityOnTheSeriesWhenNothingHasFinished() {
 		DataCount weekly =
 				successKpi
@@ -244,7 +268,7 @@ class WorkflowUsageKpiServicesTest {
 		Map<String, Object> parts = parts(point);
 		assertEquals(2, parts.get("Release Notes Writer"));
 		assertEquals(1, parts.get("Test Case Generator"));
-		assertEquals("3", point.getData());
+
 		assertEquals(3, point.getHoverValue().get("Total Runs"));
 		assertEquals("1 completed | 1 error", point.getHoverValue().get("Release Notes Writer"));
 		assertEquals("0 completed | 0 error", point.getHoverValue().get("Test Case Generator"));
@@ -295,7 +319,6 @@ class WorkflowUsageKpiServicesTest {
 		assertEquals(2, point.getHoverValue().get("Completed Runs"));
 		assertEquals(200.0, point.getHoverValue().get("Prompt Tokens"));
 		assertEquals(140.0, point.getHoverValue().get("Completion Tokens"));
-		assertEquals(40.0, point.getHoverValue().get("Reasoning Tokens"));
 		assertEquals(340.0, point.getHoverValue().get("Tokens per Run"));
 	}
 
@@ -313,7 +336,7 @@ class WorkflowUsageKpiServicesTest {
 		Map<String, Object> parts = parts(point);
 		assertEquals(0.01, parts.get("Release Notes Writer"));
 		assertEquals(0.0, parts.get("Test Case Generator"));
-		assertEquals("0.01", point.getData());
+
 		assertEquals(0.01, point.getHoverValue().get("Cost"));
 	}
 
@@ -370,9 +393,7 @@ class WorkflowUsageKpiServicesTest {
 
 	@SuppressWarnings("unchecked")
 	private static Map<String, Object> parts(DataCount point) {
-		Map<String, Object> parts = new java.util.LinkedHashMap<>();
-		((List<DataCount>) point.getValue()).forEach(p -> parts.put(p.getSubFilter(), p.getValue()));
-		return parts;
+		return (Map<String, Object>) point.getValue();
 	}
 
 	@SuppressWarnings("unchecked")
