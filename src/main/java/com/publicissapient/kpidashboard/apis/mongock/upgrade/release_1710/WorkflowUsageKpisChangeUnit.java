@@ -32,15 +32,18 @@ import io.mongock.api.annotations.Execution;
 import io.mongock.api.annotations.RollbackExecution;
 
 /**
- * Adds the four Slingshot "Workflow" usage KPIs (kpi229 - kpi232) and moves the Sandbox tab from 5
+ * Adds the five Slingshot "Workflow" usage KPIs (kpi229 - kpi233) and moves the Sandbox tab from 5
  * to 6 so Workflow sits between Quality (4) and Sandbox.
  *
  * <p>defaultOrder follows the position in the Slingshot metrics deck (runs 1, runs per workflow 2,
  * success rate 3, tokens 4, cost 5, model mix 6), so the KPIs still to come slot in without
- * renumbering. kpi229 already carries the success rate, so 2 and 3 stay free.
+ * renumbering; 2 stays free for "Runs per Workflow". The ids are not in display order: kpi233
+ * (success rate) was split out of kpi229 later.
  *
- * <p>The KPIs are served through the Jenkins KPI route (kpiSource Jenkins) and are shown for
- * projects that have the Slingshot tool (combinedKpiSource Slingshot).
+ * <p>Workflow Runs and Workflow Success Rate are line charts with forecast, a project level
+ * threshold and (success rate only) a maturity. The KPIs are served through the Jenkins KPI route
+ * (kpiSource Jenkins) and shown for projects that have the Slingshot tool (combinedKpiSource
+ * Slingshot).
  */
 @ChangeUnit(
 		id = "slingshot_workflow_usage_kpis",
@@ -51,47 +54,53 @@ public class WorkflowUsageKpisChangeUnit {
 
 	private static final String KPI_MASTER = "kpi_master";
 	private static final String KPI_COLUMN_CONFIGS = "kpi_column_configs";
+	private static final String FIELD_MAPPING_STRUCTURE = "field_mapping_structure";
 	private static final String KPI_ID = "kpiId";
+	private static final String FIELD_NAME = "fieldName";
 	private static final String SLINGSHOT = "Slingshot";
 	private static final int WORKFLOW_TAB_ORDER = 5;
 	private static final int SANDBOX_TAB_ORDER = 6;
 	private static final int OLD_SANDBOX_TAB_ORDER = 5;
-	private static final List<String> KPI_IDS = List.of("kpi229", "kpi230", "kpi231", "kpi232");
+	private static final List<String> KPI_IDS =
+			List.of("kpi229", "kpi230", "kpi231", "kpi232", "kpi233");
+	private static final List<String> THRESHOLD_FIELDS =
+			List.of("thresholdValueKPI229", "thresholdValueKPI233");
 
 	@Execution
 	public void execution(MongoTemplate mongoTemplate) {
 		upsertKpi(
 				mongoTemplate,
-				"kpi229",
-				"Workflow Runs & Success Rate",
-				1,
-				"grouped_column_plus_line",
-				"",
-				"Count",
-				"sum",
-				319,
-				"Number of Slingshot workflow runs started in the period (columns) and the share of"
-						+ " finished runs that completed (line). Success rate = completed runs / (completed"
-						+ " + failed runs).",
-				Arrays.asList(
-						"Days/Weeks",
-						"Workflow",
-						"Total Runs",
-						"Completed Runs",
-						"Failed Runs",
-						"Success Rate %"));
+				kpi(
+								"kpi229",
+								"Workflow Runs",
+								1,
+								"line",
+								"Count",
+								"Count",
+								"sum",
+								319,
+								"Number of Slingshot workflow runs started in the period, with how many of them"
+										+ " completed and how many failed.")
+						.append("showTrend", true)
+						.append("thresholdValue", 25)
+						.append("forecastModel", "thetaMethod")
+						.append("upperThresholdBG", "white")
+						.append("lowerThresholdBG", "red"),
+				Arrays.asList("Days/Weeks", "Workflow", "Completed Runs", "Failed Runs", "Total Runs"));
 		upsertKpi(
 				mongoTemplate,
-				"kpi230",
-				"Tokens per Run",
-				4,
-				"stacked-area",
-				"Tokens",
-				"Tokens",
-				"average",
-				320,
-				"Average tokens used by a completed workflow run in the period, split into prompt,"
-						+ " completion and reasoning tokens. Failed runs carry no usage and are not counted.",
+				kpi(
+						"kpi230",
+						"Tokens per Run",
+						4,
+						"stacked-area",
+						"Tokens",
+						"Tokens",
+						"average",
+						320,
+						"Average tokens used by a completed workflow run in the period, split into prompt,"
+								+ " completion and reasoning tokens. Failed runs carry no usage and are not"
+								+ " counted."),
 				Arrays.asList(
 						"Days/Weeks",
 						"Workflow",
@@ -102,35 +111,59 @@ public class WorkflowUsageKpisChangeUnit {
 						"Avg Tokens per Run"));
 		upsertKpi(
 				mongoTemplate,
-				"kpi231",
-				"AI Cost",
-				5,
-				"stacked-area",
-				"USD",
-				"Cost (USD)",
-				"sum",
-				321,
-				"Cost in USD of the completed workflow runs in the period, split by workflow. It is the"
-						+ " sum of the model cost Slingshot reports for each run.",
+				kpi(
+						"kpi231",
+						"AI Cost",
+						5,
+						"stacked-area",
+						"USD",
+						"Cost (USD)",
+						"sum",
+						321,
+						"Cost in USD of the completed workflow runs in the period, split by workflow. It is the"
+								+ " sum of the model cost Slingshot reports for each run."),
 				Arrays.asList("Days/Weeks", "Workflow", "Completed Runs", "Cost (USD)"));
 		upsertKpi(
 				mongoTemplate,
-				"kpi232",
-				"LLM Model Mix",
-				6,
-				"stacked-area",
-				"Runs",
-				"Runs",
-				"sum",
-				322,
-				"Number of completed workflow runs per LLM model in the period. The hover shows each"
-						+ " model's share of the runs and its cost in USD.",
+				kpi(
+						"kpi232",
+						"LLM Model Mix",
+						6,
+						"stacked-area",
+						"Runs",
+						"Runs",
+						"sum",
+						322,
+						"Number of completed workflow runs per LLM model in the period. The hover shows each"
+								+ " model's share of the runs and its cost in USD."),
 				Arrays.asList("Days/Weeks", "Model", "Completed Runs", "Share %", "Cost (USD)"));
+		upsertKpi(
+				mongoTemplate,
+				kpi(
+								"kpi233",
+								"Workflow Success Rate",
+								3,
+								"line",
+								"%",
+								"Percentage",
+								"average",
+								323,
+								"Share of the workflow runs that have finished in the period that completed"
+										+ " successfully. Success rate = completed runs / (completed runs + failed"
+										+ " runs).")
+						.append("showTrend", true)
+						.append("calculateMaturity", true)
+						.append("maturityRange", Arrays.asList("-70", "70-80", "80-90", "90-95", "95-"))
+						.append("thresholdValue", 90)
+						.append("forecastModel", "thetaMethod")
+						.append("upperThresholdBG", "white")
+						.append("lowerThresholdBG", "red"),
+				Arrays.asList("Days/Weeks", "Workflow", "Completed Runs", "Failed Runs", "Success Rate %"));
+		THRESHOLD_FIELDS.forEach(field -> upsertThresholdField(mongoTemplate, field));
 		setSandboxTabOrder(mongoTemplate, SANDBOX_TAB_ORDER);
 	}
 
-	private void upsertKpi(
-			MongoTemplate mongoTemplate,
+	private Document kpi(
 			String kpiId,
 			String name,
 			int order,
@@ -139,39 +172,35 @@ public class WorkflowUsageKpisChangeUnit {
 			String yAxisLabel,
 			String aggregation,
 			int groupId,
-			String definition,
-			List<String> columns) {
-		Document kpi =
-				new Document(KPI_ID, kpiId)
-						.append("kpiName", name)
-						.append("isDeleted", "False")
-						.append("defaultOrder", order)
-						.append("kpiCategory", SLINGSHOT)
-						.append("kpiSubCategory", "Workflow")
-						.append("kpiUnit", unit)
-						.append("chartType", chartType)
-						.append("xAxisLabel", "Weeks")
-						.append("yAxisLabel", yAxisLabel)
-						.append("showTrend", false)
-						.append("isPositiveTrend", true)
-						.append("calculateMaturity", false)
-						.append("hideOverallFilter", true)
-						.append("kpiSource", "Jenkins")
-						.append("kanban", false)
-						.append("groupId", groupId)
-						.append("kpiInfo", new Document("definition", definition))
-						.append("kpiFilter", "dropDown")
-						.append("aggregationCriteria", aggregation)
-						.append("isAdditionalFilterSupport", false)
-						.append("combinedKpiSource", SLINGSHOT)
-						.append("kpiSubCategoryOrder", WORKFLOW_TAB_ORDER);
-		if ("grouped_column_plus_line".equals(chartType)) {
-			kpi.append("barLegend", "Runs")
-					.append("lineLegend", "Success Rate %")
-					.append("upperThresholdBG", "white")
-					.append("lowerThresholdBG", "red");
-		}
-		replace(mongoTemplate, KPI_MASTER, kpiId, kpi);
+			String definition) {
+		return new Document(KPI_ID, kpiId)
+				.append("kpiName", name)
+				.append("isDeleted", "False")
+				.append("defaultOrder", order)
+				.append("kpiCategory", SLINGSHOT)
+				.append("kpiSubCategory", "Workflow")
+				.append("kpiUnit", unit)
+				.append("chartType", chartType)
+				.append("xAxisLabel", "Weeks")
+				.append("yAxisLabel", yAxisLabel)
+				.append("showTrend", false)
+				.append("isPositiveTrend", true)
+				.append("calculateMaturity", false)
+				.append("hideOverallFilter", true)
+				.append("kpiSource", "Jenkins")
+				.append("kanban", false)
+				.append("groupId", groupId)
+				.append("kpiInfo", new Document("definition", definition))
+				.append("kpiFilter", "dropDown")
+				.append("aggregationCriteria", aggregation)
+				.append("isAdditionalFilterSupport", false)
+				.append("combinedKpiSource", SLINGSHOT)
+				.append("kpiSubCategoryOrder", WORKFLOW_TAB_ORDER);
+	}
+
+	private void upsertKpi(MongoTemplate mongoTemplate, Document kpi, List<String> columns) {
+		String kpiId = kpi.getString(KPI_ID);
+		replace(mongoTemplate, KPI_MASTER, new Document(KPI_ID, kpiId), kpi);
 
 		List<Document> columnDetails = new ArrayList<>();
 		for (int i = 0; i < columns.size(); i++) {
@@ -184,16 +213,42 @@ public class WorkflowUsageKpisChangeUnit {
 		replace(
 				mongoTemplate,
 				KPI_COLUMN_CONFIGS,
-				kpiId,
+				new Document(KPI_ID, kpiId),
 				new Document("basicProjectConfigId", null)
 						.append(KPI_ID, kpiId)
 						.append("kpiColumnDetails", columnDetails));
 	}
 
-	private void replace(MongoTemplate mongoTemplate, String collection, String kpiId, Document doc) {
+	/** The "Target KPI Value" field of the Project Level Threshold section, like kpi213. */
+	private void upsertThresholdField(MongoTemplate mongoTemplate, String fieldName) {
+		replace(
+				mongoTemplate,
+				FIELD_MAPPING_STRUCTURE,
+				new Document(FIELD_NAME, fieldName),
+				new Document(FIELD_NAME, fieldName)
+						.append("fieldLabel", "Target KPI Value")
+						.append("fieldType", "number")
+						.append("processorCommon", false)
+						.append("fieldDisplayOrder", 1)
+						.append("sectionOrder", 6)
+						.append("section", "Project Level Threshold")
+						.append(
+								"tooltip",
+								new Document(
+										"definition",
+										"Target KPI value denotes the bare minimum a project should maintain for a KPI."
+												+ " User should just input the number and the unit like percentage, hours"
+												+ " will automatically be considered. If the threshold is empty, then a"
+												+ " common target KPI line will be shown"))
+						.append("mandatory", false)
+						.append("nodeSpecific", false));
+	}
+
+	private void replace(
+			MongoTemplate mongoTemplate, String collection, Document filter, Document doc) {
 		mongoTemplate
 				.getCollection(collection)
-				.replaceOne(new Document(KPI_ID, kpiId), doc, new ReplaceOptions().upsert(true));
+				.replaceOne(filter, doc, new ReplaceOptions().upsert(true));
 	}
 
 	private void setSandboxTabOrder(MongoTemplate mongoTemplate, int order) {
@@ -209,6 +264,9 @@ public class WorkflowUsageKpisChangeUnit {
 		Document ids = new Document(KPI_ID, new Document("$in", KPI_IDS));
 		mongoTemplate.getCollection(KPI_MASTER).deleteMany(ids);
 		mongoTemplate.getCollection(KPI_COLUMN_CONFIGS).deleteMany(ids);
+		mongoTemplate
+				.getCollection(FIELD_MAPPING_STRUCTURE)
+				.deleteMany(new Document(FIELD_NAME, new Document("$in", THRESHOLD_FIELDS)));
 		setSandboxTabOrder(mongoTemplate, OLD_SANDBOX_TAB_ORDER);
 	}
 }

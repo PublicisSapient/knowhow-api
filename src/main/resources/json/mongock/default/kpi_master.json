@@ -6368,16 +6368,16 @@
   },
   {
     "kpiId": "kpi229",
-    "kpiName": "Workflow Runs & Success Rate",
+    "kpiName": "Workflow Runs",
     "isDeleted": "False",
     "defaultOrder": 1,
     "kpiCategory": "Slingshot",
     "kpiSubCategory": "Workflow",
-    "kpiUnit": "",
-    "chartType": "grouped_column_plus_line",
+    "kpiUnit": "Count",
+    "chartType": "line",
     "xAxisLabel": "Weeks",
     "yAxisLabel": "Count",
-    "showTrend": false,
+    "showTrend": true,
     "isPositiveTrend": true,
     "calculateMaturity": false,
     "hideOverallFilter": true,
@@ -6385,17 +6385,17 @@
     "kanban": false,
     "groupId": 319,
     "kpiInfo": {
-      "definition": "Number of Slingshot workflow runs started in the period (columns) and the share of finished runs that completed (line). Success rate = completed runs / (completed + failed runs)."
+      "definition": "Number of Slingshot workflow runs started in the period, with how many of them completed and how many failed."
     },
     "kpiFilter": "dropDown",
     "aggregationCriteria": "sum",
     "isAdditionalFilterSupport": false,
     "combinedKpiSource": "Slingshot",
-    "barLegend": "Runs",
-    "lineLegend": "Success Rate %",
+    "kpiSubCategoryOrder": 5,
+    "thresholdValue": 25,
+    "forecastModel": "thetaMethod",
     "upperThresholdBG": "white",
-    "lowerThresholdBG": "red",
-    "kpiSubCategoryOrder": 5
+    "lowerThresholdBG": "red"
   },
   {
     "kpiId": "kpi230",
@@ -6477,5 +6477,43 @@
     "isAdditionalFilterSupport": false,
     "combinedKpiSource": "Slingshot",
     "kpiSubCategoryOrder": 5
+  },
+  {
+    "kpiId": "kpi233",
+    "kpiName": "Workflow Success Rate",
+    "isDeleted": "False",
+    "defaultOrder": 3,
+    "kpiCategory": "Slingshot",
+    "kpiSubCategory": "Workflow",
+    "kpiUnit": "%",
+    "chartType": "line",
+    "xAxisLabel": "Weeks",
+    "yAxisLabel": "Percentage",
+    "showTrend": true,
+    "isPositiveTrend": true,
+    "calculateMaturity": true,
+    "hideOverallFilter": true,
+    "kpiSource": "Jenkins",
+    "kanban": false,
+    "groupId": 323,
+    "kpiInfo": {
+      "definition": "Share of the workflow runs that have finished in the period that completed successfully. Success rate = completed runs / (completed runs + failed runs)."
+    },
+    "kpiFilter": "dropDown",
+    "aggregationCriteria": "average",
+    "isAdditionalFilterSupport": false,
+    "combinedKpiSource": "Slingshot",
+    "kpiSubCategoryOrder": 5,
+    "maturityRange": [
+      "-70",
+      "70-80",
+      "80-90",
+      "90-95",
+      "95-"
+    ],
+    "thresholdValue": 90,
+    "forecastModel": "thetaMethod",
+    "upperThresholdBG": "white",
+    "lowerThresholdBG": "red"
   }
 ]

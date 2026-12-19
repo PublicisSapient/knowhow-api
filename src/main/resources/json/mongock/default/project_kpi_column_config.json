@@ -5368,26 +5368,20 @@
         "isDefault": true
       },
       {
-        "columnName": "Total Runs",
+        "columnName": "Completed Runs",
         "order": 3,
         "isShown": true,
         "isDefault": true
       },
       {
-        "columnName": "Completed Runs",
+        "columnName": "Failed Runs",
         "order": 4,
         "isShown": true,
         "isDefault": true
       },
       {
-        "columnName": "Failed Runs",
+        "columnName": "Total Runs",
         "order": 5,
-        "isShown": true,
-        "isDefault": true
-      },
-      {
-        "columnName": "Success Rate %",
-        "order": 6,
         "isShown": true,
         "isDefault": true
       }
@@ -5501,6 +5495,42 @@
       },
       {
         "columnName": "Cost (USD)",
+        "order": 5,
+        "isShown": true,
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "basicProjectConfigId": null,
+    "kpiId": "kpi233",
+    "kpiColumnDetails": [
+      {
+        "columnName": "Days/Weeks",
+        "order": 1,
+        "isShown": true,
+        "isDefault": true
+      },
+      {
+        "columnName": "Workflow",
+        "order": 2,
+        "isShown": true,
+        "isDefault": true
+      },
+      {
+        "columnName": "Completed Runs",
+        "order": 3,
+        "isShown": true,
+        "isDefault": true
+      },
+      {
+        "columnName": "Failed Runs",
+        "order": 4,
+        "isShown": true,
+        "isDefault": true
+      },
+      {
+        "columnName": "Success Rate %",
         "order": 5,
         "isShown": true,
         "isDefault": true
