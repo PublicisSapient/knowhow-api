@@ -38,10 +38,12 @@ import java.util.TreeSet;
 import org.bson.types.ObjectId;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import com.publicissapient.kpidashboard.apis.appsetting.service.ConfigHelperService;
 import com.publicissapient.kpidashboard.apis.enums.KPICode;
 import com.publicissapient.kpidashboard.apis.enums.KPIExcelColumn;
 import com.publicissapient.kpidashboard.apis.enums.KPISource;
 import com.publicissapient.kpidashboard.apis.errors.ApplicationException;
+import com.publicissapient.kpidashboard.apis.forecast.ForecastingManager;
 import com.publicissapient.kpidashboard.apis.jenkins.service.JenkinsKPIService;
 import com.publicissapient.kpidashboard.apis.model.KPIExcelData;
 import com.publicissapient.kpidashboard.apis.model.KpiElement;
@@ -50,6 +52,7 @@ import com.publicissapient.kpidashboard.apis.model.Node;
 import com.publicissapient.kpidashboard.apis.model.TreeAggregatorDetail;
 import com.publicissapient.kpidashboard.common.model.application.DataCount;
 import com.publicissapient.kpidashboard.common.model.application.DataCountGroup;
+import com.publicissapient.kpidashboard.common.model.application.FieldMapping;
 import com.publicissapient.kpidashboard.common.model.slingshot.SlingshotTaskRun;
 import com.publicissapient.kpidashboard.common.model.slingshot.SlingshotWorkflow;
 import com.publicissapient.kpidashboard.common.repository.slingshot.SlingshotTaskRunRepository;
@@ -86,6 +89,10 @@ public abstract class WorkflowUsageKpiService
 
 	@Autowired private SlingshotTaskRunRepository taskRunRepository;
 	@Autowired private SlingshotWorkflowRepository workflowRepository;
+	@Autowired private ConfigHelperService configHelper;
+
+	@Autowired(required = false)
+	private ForecastingManager forecastingManager;
 
 	/** The runs that started in one calendar period (a week, two weeks or four weeks). */
 	protected record Period(String label, LocalDate start, List<SlingshotTaskRun> runs) {}
@@ -112,6 +119,16 @@ public abstract class WorkflowUsageKpiService
 	 */
 	protected boolean wrapByProject() {
 		return false;
+	}
+
+	/** True for the line KPIs: their Weekly / Bi-Weekly / Monthly series get forecast points. */
+	protected boolean forecast() {
+		return false;
+	}
+
+	/** Called with the latest 12 weeks (oldest first) once the chart data is built. */
+	protected void onKpiBuilt(KpiElement kpiElement, List<Period> weeks) {
+		// nothing by default
 	}
 
 	@Override
@@ -141,7 +158,11 @@ public abstract class WorkflowUsageKpiService
 						series(runs, r -> workflowName(r, workflowNames)),
 						series(runs, WorkflowUsageKpiService::modelName));
 		LocalDate today = LocalDate.now();
-		kpiElement.setTrendValueList(buildGroups(today, runs, context));
+		List<DataCountGroup> groups = buildGroups(today, runs, context);
+		addForecasts(groups);
+		kpiElement.setTrendValueList(groups);
+		setThreshold(kpiElement, projectNode);
+		onKpiBuilt(kpiElement, oldestFirst(weeks(today, runs).subList(0, WEEKLY_PERIODS)));
 		if (kpiRequest
 				.getRequestTrackerId()
 				.toLowerCase()
@@ -190,6 +211,38 @@ public abstract class WorkflowUsageKpiService
 				group(BI_WEEKLY, oldestFirst(merge(weeks.subList(0, BI_WEEKLY_INPUT_WEEKS), 2)), context));
 		groups.add(group(MONTHLY, oldestFirst(merge(weeks, 4).subList(0, MONTHLY_PERIODS)), context));
 		return groups;
+	}
+
+	/** Adds forecast points to every series of every group, like Defect Escape Rate does. */
+	void addForecasts(List<DataCountGroup> groups) {
+		if (!forecast() || forecastingManager == null) {
+			return;
+		}
+		String kpiId = kpiCode().getKpiId();
+		for (DataCountGroup group : groups) {
+			for (DataCount series : group.getValue()) {
+				if (series.getValue() instanceof List<?> points) {
+					forecastingManager.addForecastsToDataCount(
+							series,
+							points.stream()
+									.filter(DataCount.class::isInstance)
+									.map(DataCount.class::cast)
+									.toList(),
+							kpiId);
+				}
+			}
+		}
+	}
+
+	/** Project level threshold from the field mapping, or the kpi_master default when empty. */
+	private void setThreshold(KpiElement kpiElement, Node projectNode) {
+		FieldMapping fieldMapping =
+				configHelper.getFieldMapping(projectNode.getProjectFilter().getBasicProjectConfigId());
+		Double threshold =
+				calculateThresholdValue(fieldMapping == null ? new FieldMapping() : fieldMapping);
+		if (threshold != null) {
+			kpiElement.setThresholdValue(threshold);
+		}
 	}
 
 	private DataCountGroup group(String filter, List<Period> periods, Context context) {
@@ -290,6 +343,12 @@ public abstract class WorkflowUsageKpiService
 
 	protected static double round(double value) {
 		return Math.round(value * 100.0) / 100.0;
+	}
+
+	/** Completed / (completed + failed) in percent, 2 decimals; 0 when nothing has finished. */
+	protected static double successRate(long completed, long failed) {
+		long finished = completed + failed;
+		return finished == 0 ? 0.0 : round(100.0 * completed / finished);
 	}
 
 	protected static double nz(Number value) {

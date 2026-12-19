@@ -359,14 +359,16 @@ public enum KPICode {
 	ACCEPTANCE_CRITERIA_COVERAGE("kpi227", KPISource.JIRA.name()),
 	/** DOR Acceptance Rate (Slingshot / Intake) */
 	DOR_ACCEPTANCE_RATE("kpi228", KPISource.JIRA.name()),
-	/** Workflow Runs & Success Rate (Slingshot / Workflow) */
-	WORKFLOW_RUNS_SUCCESS_RATE("kpi229", KPISource.JENKINS.name()),
+	/** Workflow Runs (Slingshot / Workflow) */
+	WORKFLOW_RUNS("kpi229", KPISource.JENKINS.name()),
 	/** Tokens per Run (Slingshot / Workflow) */
 	WORKFLOW_TOKENS_PER_RUN("kpi230", KPISource.JENKINS.name()),
 	/** AI Cost (Slingshot / Workflow) */
 	WORKFLOW_AI_COST("kpi231", KPISource.JENKINS.name()),
 	/** LLM Model Mix (Slingshot / Workflow) */
 	WORKFLOW_LLM_MODEL_MIX("kpi232", KPISource.JENKINS.name()),
+	/** Workflow Success Rate (Slingshot / Workflow) */
+	WORKFLOW_SUCCESS_RATE("kpi233", KPISource.JENKINS.name()),
 	STORY_HYGIENE("kpi311", KPISource.JIRA.name()),
 	/** Epic Hygiene / Readiness */
 	EPIC_HYGIENE("kpi312", KPISource.JIRA.name());

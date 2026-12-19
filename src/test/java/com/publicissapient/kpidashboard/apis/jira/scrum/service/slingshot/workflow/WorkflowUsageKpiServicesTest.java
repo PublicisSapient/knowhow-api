@@ -19,7 +19,15 @@
 package com.publicissapient.kpidashboard.apis.jira.scrum.service.slingshot.workflow;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -28,11 +36,15 @@ import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
 
+import com.publicissapient.kpidashboard.apis.forecast.ForecastingManager;
 import com.publicissapient.kpidashboard.apis.jira.scrum.service.slingshot.workflow.WorkflowUsageKpiService.Context;
 import com.publicissapient.kpidashboard.apis.model.KPIExcelData;
+import com.publicissapient.kpidashboard.apis.model.KpiElement;
 import com.publicissapient.kpidashboard.common.model.application.DataCount;
 import com.publicissapient.kpidashboard.common.model.application.DataCountGroup;
+import com.publicissapient.kpidashboard.common.model.application.FieldMapping;
 import com.publicissapient.kpidashboard.common.model.slingshot.SlingshotTaskRun;
 
 class WorkflowUsageKpiServicesTest {
@@ -46,8 +58,8 @@ class WorkflowUsageKpiServicesTest {
 					List.of("Release Notes Writer", "Test Case Generator"),
 					List.of("gpt-a", "gpt-b"));
 
-	private final WorkflowRunsSuccessRateServiceImpl runsKpi =
-			new WorkflowRunsSuccessRateServiceImpl();
+	private final WorkflowRunsServiceImpl runsKpi = new WorkflowRunsServiceImpl();
+	private final WorkflowSuccessRateServiceImpl successKpi = new WorkflowSuccessRateServiceImpl();
 	private final WorkflowTokensPerRunServiceImpl tokensKpi = new WorkflowTokensPerRunServiceImpl();
 	private final WorkflowAiCostServiceImpl costKpi = new WorkflowAiCostServiceImpl();
 	private final WorkflowLlmModelMixServiceImpl modelKpi = new WorkflowLlmModelMixServiceImpl();
@@ -84,13 +96,33 @@ class WorkflowUsageKpiServicesTest {
 
 	@Test
 	void noRunsGivesEmptyPeriodsAndNoErrors() {
-		for (WorkflowUsageKpiService kpi : List.of(runsKpi, tokensKpi, costKpi, modelKpi)) {
+		for (WorkflowUsageKpiService kpi : List.of(runsKpi, successKpi, tokensKpi, costKpi, modelKpi)) {
 			List<DataCountGroup> groups = kpi.buildGroups(TODAY, List.of(), CONTEXT);
 			assertEquals(3, groups.size());
 		}
 		DataCount point = points(runsKpi.buildGroups(TODAY, List.of(), CONTEXT).get(0)).get(11);
 		assertEquals(0.0, (double) point.getValue());
-		assertEquals(0.0, (double) point.getLineValue());
+		assertEquals(
+				0.0,
+				(double)
+						points(successKpi.buildGroups(TODAY, List.of(), CONTEXT).get(0)).get(11).getValue());
+	}
+
+	@Test
+	void workflowRunsCountsAllRunsAndShowsCompletedAndFailedInTheHover() {
+		List<SlingshotTaskRun> runs =
+				List.of(
+						run("completed", TODAY),
+						run("completed", TODAY),
+						run("completed", TODAY),
+						run("error", TODAY),
+						run("running", TODAY));
+
+		DataCount point = points(runsKpi.buildGroups(TODAY, runs, CONTEXT).get(0)).get(11);
+
+		assertEquals(5.0, (double) point.getValue());
+		assertEquals(3L, point.getHoverValue().get("Completed Runs"));
+		assertEquals(1L, point.getHoverValue().get("Failed Runs"));
 	}
 
 	@Test
@@ -103,12 +135,53 @@ class WorkflowUsageKpiServicesTest {
 						run("error", TODAY),
 						run("running", TODAY));
 
-		DataCount point = points(runsKpi.buildGroups(TODAY, runs, CONTEXT).get(0)).get(11);
+		DataCount point = points(successKpi.buildGroups(TODAY, runs, CONTEXT).get(0)).get(11);
 
-		assertEquals(5.0, (double) point.getValue());
-		assertEquals(75.0, (double) point.getLineValue());
+		assertEquals(75.0, (double) point.getValue());
 		assertEquals("75.00", point.getHoverValue().get("Success Rate %"));
 		assertEquals(1L, point.getHoverValue().get("Failed Runs"));
+	}
+
+	@Test
+	void lineKpisGetForecastsOnEverySeriesAndAreaKpisDoNot() {
+		ForecastingManager manager = mock(ForecastingManager.class);
+		ReflectionTestUtils.setField(runsKpi, "forecastingManager", manager);
+		ReflectionTestUtils.setField(successKpi, "forecastingManager", manager);
+		ReflectionTestUtils.setField(costKpi, "forecastingManager", manager);
+
+		runsKpi.addForecasts(runsKpi.buildGroups(TODAY, List.of(), CONTEXT));
+		successKpi.addForecasts(successKpi.buildGroups(TODAY, List.of(), CONTEXT));
+		costKpi.addForecasts(costKpi.buildGroups(TODAY, List.of(), CONTEXT));
+
+		// Weekly, Bi-Weekly and Monthly series for each of the two line KPIs, nothing
+		// for the area KPI
+		verify(manager, times(3))
+				.addForecastsToDataCount(any(DataCount.class), anyList(), eq("kpi229"));
+		verify(manager, times(3))
+				.addForecastsToDataCount(any(DataCount.class), anyList(), eq("kpi233"));
+		verifyNoMoreInteractions(manager);
+	}
+
+	@Test
+	void thresholdComesFromTheFieldMappingWhenSet() {
+		FieldMapping fieldMapping = new FieldMapping();
+		fieldMapping.setThresholdValueKPI229("30");
+		fieldMapping.setThresholdValueKPI233("92.5");
+
+		assertEquals(30.0, runsKpi.calculateThresholdValue(fieldMapping));
+		assertEquals(92.5, successKpi.calculateThresholdValue(fieldMapping));
+		assertNull(costKpi.calculateThresholdValue(fieldMapping));
+	}
+
+	@Test
+	void noMaturityWhenNoRunHasFinished() {
+		KpiElement element = new KpiElement();
+		WorkflowUsageKpiService.Period week =
+				new WorkflowUsageKpiService.Period("w", TODAY, List.of(run("running", TODAY)));
+
+		successKpi.onKpiBuilt(element, List.of(week));
+
+		assertNull(element.getOverallMaturity());
 	}
 
 	@Test
@@ -183,8 +256,12 @@ class WorkflowUsageKpiServicesTest {
 		assertEquals(1, runsRows.size());
 		assertEquals("Release Notes Writer", runsRows.get(0).getWorkflow());
 		assertEquals("2", runsRows.get(0).getTotalRuns());
+		assertEquals("1", runsRows.get(0).getCompletedRuns());
 		assertEquals("1", runsRows.get(0).getFailedRuns());
-		assertEquals("50.00", runsRows.get(0).getSuccessRatePercentage());
+
+		List<KPIExcelData> rateRows = new java.util.ArrayList<>();
+		successKpi.excelRows(week, CONTEXT, rateRows);
+		assertEquals("50.00", rateRows.get(0).getSuccessRatePercentage());
 
 		List<KPIExcelData> modelRows = new java.util.ArrayList<>();
 		modelKpi.excelRows(week, CONTEXT, modelRows);

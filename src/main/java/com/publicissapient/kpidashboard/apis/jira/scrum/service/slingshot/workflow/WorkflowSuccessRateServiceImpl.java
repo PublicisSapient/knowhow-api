@@ -21,6 +21,7 @@ package com.publicissapient.kpidashboard.apis.jira.scrum.service.slingshot.workf
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
@@ -28,24 +29,26 @@ import org.springframework.stereotype.Service;
 import com.publicissapient.kpidashboard.apis.enums.KPICode;
 import com.publicissapient.kpidashboard.apis.enums.KPIExcelColumn;
 import com.publicissapient.kpidashboard.apis.model.KPIExcelData;
+import com.publicissapient.kpidashboard.apis.model.KpiElement;
 import com.publicissapient.kpidashboard.common.model.application.DataCount;
+import com.publicissapient.kpidashboard.common.model.application.FieldMapping;
 import com.publicissapient.kpidashboard.common.model.slingshot.SlingshotTaskRun;
 
 /**
- * Workflow Runs &amp; Success Rate (kpi229): runs per period as columns, success rate as the line.
- * Success rate = completed / (completed + failed) of the runs that have finished.
+ * Workflow Success Rate (kpi233): share of the runs that have finished in the period that
+ * completed, completed / (completed + failed). A line with forecast and a maturity.
  */
 @Service
-public class WorkflowRunsSuccessRateServiceImpl extends WorkflowUsageKpiService {
+public class WorkflowSuccessRateServiceImpl extends WorkflowUsageKpiService {
 
 	@Override
 	protected KPICode kpiCode() {
-		return KPICode.WORKFLOW_RUNS_SUCCESS_RATE;
+		return KPICode.WORKFLOW_SUCCESS_RATE;
 	}
 
 	@Override
 	protected KPIExcelColumn excelColumn() {
-		return KPIExcelColumn.WORKFLOW_RUNS_SUCCESS_RATE;
+		return KPIExcelColumn.WORKFLOW_SUCCESS_RATE;
 	}
 
 	@Override
@@ -54,27 +57,53 @@ public class WorkflowRunsSuccessRateServiceImpl extends WorkflowUsageKpiService 
 	}
 
 	@Override
+	protected boolean forecast() {
+		return true;
+	}
+
+	@Override
+	public Double calculateThresholdValue(FieldMapping fieldMapping) {
+		return calculateThresholdValue(
+				fieldMapping.getThresholdValueKPI233(), KPICode.WORKFLOW_SUCCESS_RATE.getKpiId());
+	}
+
+	@Override
 	protected DataCount point(Period period, Context context) {
-		List<SlingshotTaskRun> runs = period.runs();
-		long completed = runs.stream().filter(WorkflowUsageKpiService::isCompleted).count();
-		long failed = runs.stream().filter(WorkflowUsageKpiService::isFailed).count();
-		double successRate = successRate(completed, failed);
+		long completed = period.runs().stream().filter(WorkflowUsageKpiService::isCompleted).count();
+		long failed = period.runs().stream().filter(WorkflowUsageKpiService::isFailed).count();
+		double rate = successRate(completed, failed);
 
 		Map<String, Object> hover = new LinkedHashMap<>();
-		hover.put("Total Runs", runs.size());
 		hover.put("Completed Runs", completed);
 		hover.put("Failed Runs", failed);
-		hover.put("Success Rate %", String.format("%.2f", successRate));
+		hover.put("Success Rate %", String.format("%.2f", rate));
 
 		DataCount dc = new DataCount();
 		dc.setSProjectName(context.projectName());
 		dc.setSSprintID(period.label());
 		dc.setSSprintName(period.label());
-		dc.setData(String.valueOf(runs.size()));
-		dc.setValue((double) runs.size());
-		dc.setLineValue(successRate);
+		dc.setData(String.format("%.2f", rate));
+		dc.setValue(rate);
 		dc.setHoverValue(hover);
 		return dc;
+	}
+
+	/** Overall maturity from the success rate of all finished runs in the last 12 weeks. */
+	@Override
+	protected void onKpiBuilt(KpiElement kpiElement, List<Period> weeks) {
+		long completed = 0;
+		long failed = 0;
+		for (Period week : weeks) {
+			completed += week.runs().stream().filter(WorkflowUsageKpiService::isCompleted).count();
+			failed += week.runs().stream().filter(WorkflowUsageKpiService::isFailed).count();
+		}
+		if (completed + failed == 0) {
+			return;
+		}
+		String kpiId = KPICode.WORKFLOW_SUCCESS_RATE.getKpiId();
+		String overall = String.valueOf(successRate(completed, failed));
+		kpiElement.setOverallMaturity(calculateMaturity(getMaturityRange(kpiId), kpiId, overall));
+		kpiElement.setOverAllMaturityValue(overall);
 	}
 
 	@Override
@@ -84,7 +113,7 @@ public class WorkflowRunsSuccessRateServiceImpl extends WorkflowUsageKpiService 
 						.collect(
 								Collectors.groupingBy(
 										r -> workflowName(r, context.workflowNames()),
-										java.util.TreeMap::new,
+										TreeMap::new,
 										Collectors.toList()));
 		byWorkflow.forEach(
 				(workflow, runs) -> {
@@ -93,16 +122,10 @@ public class WorkflowRunsSuccessRateServiceImpl extends WorkflowUsageKpiService 
 					KPIExcelData row = new KPIExcelData();
 					row.setDaysWeeks(week.label());
 					row.setWorkflow(workflow);
-					row.setTotalRuns(String.valueOf(runs.size()));
 					row.setCompletedRuns(String.valueOf(completed));
 					row.setFailedRuns(String.valueOf(failed));
 					row.setSuccessRatePercentage(String.format("%.2f", successRate(completed, failed)));
 					rows.add(row);
 				});
-	}
-
-	static double successRate(long completed, long failed) {
-		long finished = completed + failed;
-		return finished == 0 ? 0.0 : round(100.0 * completed / finished);
 	}
 }

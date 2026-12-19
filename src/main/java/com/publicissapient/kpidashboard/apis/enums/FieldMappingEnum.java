@@ -994,10 +994,11 @@ public enum FieldMappingEnum {
 					"thresholdValueKPI228")),
 	// Workflow usage KPIs read run data only: no field mapping fields, the entries
 	// keep field-mapping save/load working
-	KPI229("Workflow Runs & Success Rate", KPISource.JENKINS.name(), List.of()),
+	KPI229("Workflow Runs", KPISource.JENKINS.name(), List.of("thresholdValueKPI229")),
 	KPI230("Tokens per Run", KPISource.JENKINS.name(), List.of()),
 	KPI231("AI Cost", KPISource.JENKINS.name(), List.of()),
 	KPI232("LLM Model Mix", KPISource.JENKINS.name(), List.of()),
+	KPI233("Workflow Success Rate", KPISource.JENKINS.name(), List.of("thresholdValueKPI233")),
 	KPI311(
 			"Story Hygiene",
 			KPISource.JIRA.name(),
