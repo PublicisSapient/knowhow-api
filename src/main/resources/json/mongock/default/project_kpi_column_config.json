@@ -5350,7 +5350,161 @@
       { "columnName": "Overall Status",       "order": 12, "isShown": true,  "isDefault": true  },
       { "columnName": "Recommendations",      "order": 13, "isShown": true,  "isDefault": true  }
     ]
+  },
+  {
+    "basicProjectConfigId": null,
+    "kpiId": "kpi229",
+    "kpiColumnDetails": [
+      {
+        "columnName": "Days/Weeks",
+        "order": 1,
+        "isShown": true,
+        "isDefault": true
+      },
+      {
+        "columnName": "Workflow",
+        "order": 2,
+        "isShown": true,
+        "isDefault": true
+      },
+      {
+        "columnName": "Total Runs",
+        "order": 3,
+        "isShown": true,
+        "isDefault": true
+      },
+      {
+        "columnName": "Completed Runs",
+        "order": 4,
+        "isShown": true,
+        "isDefault": true
+      },
+      {
+        "columnName": "Failed Runs",
+        "order": 5,
+        "isShown": true,
+        "isDefault": true
+      },
+      {
+        "columnName": "Success Rate %",
+        "order": 6,
+        "isShown": true,
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "basicProjectConfigId": null,
+    "kpiId": "kpi230",
+    "kpiColumnDetails": [
+      {
+        "columnName": "Days/Weeks",
+        "order": 1,
+        "isShown": true,
+        "isDefault": true
+      },
+      {
+        "columnName": "Workflow",
+        "order": 2,
+        "isShown": true,
+        "isDefault": true
+      },
+      {
+        "columnName": "Completed Runs",
+        "order": 3,
+        "isShown": true,
+        "isDefault": true
+      },
+      {
+        "columnName": "Avg Prompt Tokens",
+        "order": 4,
+        "isShown": true,
+        "isDefault": true
+      },
+      {
+        "columnName": "Avg Completion Tokens",
+        "order": 5,
+        "isShown": true,
+        "isDefault": true
+      },
+      {
+        "columnName": "Avg Reasoning Tokens",
+        "order": 6,
+        "isShown": true,
+        "isDefault": true
+      },
+      {
+        "columnName": "Avg Tokens per Run",
+        "order": 7,
+        "isShown": true,
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "basicProjectConfigId": null,
+    "kpiId": "kpi231",
+    "kpiColumnDetails": [
+      {
+        "columnName": "Days/Weeks",
+        "order": 1,
+        "isShown": true,
+        "isDefault": true
+      },
+      {
+        "columnName": "Workflow",
+        "order": 2,
+        "isShown": true,
+        "isDefault": true
+      },
+      {
+        "columnName": "Completed Runs",
+        "order": 3,
+        "isShown": true,
+        "isDefault": true
+      },
+      {
+        "columnName": "Cost (USD)",
+        "order": 4,
+        "isShown": true,
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "basicProjectConfigId": null,
+    "kpiId": "kpi232",
+    "kpiColumnDetails": [
+      {
+        "columnName": "Days/Weeks",
+        "order": 1,
+        "isShown": true,
+        "isDefault": true
+      },
+      {
+        "columnName": "Model",
+        "order": 2,
+        "isShown": true,
+        "isDefault": true
+      },
+      {
+        "columnName": "Completed Runs",
+        "order": 3,
+        "isShown": true,
+        "isDefault": true
+      },
+      {
+        "columnName": "Share %",
+        "order": 4,
+        "isShown": true,
+        "isDefault": true
+      },
+      {
+        "columnName": "Cost (USD)",
+        "order": 5,
+        "isShown": true,
+        "isDefault": true
+      }
+    ]
   }
 ]
-
-
