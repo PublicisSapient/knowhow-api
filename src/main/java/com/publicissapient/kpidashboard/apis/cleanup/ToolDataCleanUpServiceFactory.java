@@ -93,6 +93,9 @@ public class ToolDataCleanUpServiceFactory {
 			case ProcessorConstants.GITHUB:
 				toolCategory = ProcessorType.SCM.toString();
 				break;
+			case ProcessorConstants.SLINGSHOT:
+				toolCategory = ProcessorConstants.SLINGSHOT;
+				break;
 			case ProcessorConstants.NEWREILC:
 				toolCategory = ProcessorType.NEW_RELIC.toString();
 				break;

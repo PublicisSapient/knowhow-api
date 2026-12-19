@@ -63,6 +63,7 @@ public class ProcessorUrlConfig {
 	String argocd;
 	String rally;
 	String knowhowScmProcessor;
+	String slingshot;
 
 	public String getProcessorUrl(String processor) {
 		switch (processor) {
@@ -102,6 +103,8 @@ public class ProcessorUrlConfig {
 				return getArgocd();
 			case ProcessorConstants.RALLY:
 				return getRally();
+			case ProcessorConstants.SLINGSHOT:
+				return getSlingshot();
 			default:
 				return StringUtils.EMPTY;
 		}
