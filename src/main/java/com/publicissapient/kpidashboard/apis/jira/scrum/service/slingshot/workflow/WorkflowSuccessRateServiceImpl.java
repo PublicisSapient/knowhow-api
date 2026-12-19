@@ -70,12 +70,12 @@ public class WorkflowSuccessRateServiceImpl extends WorkflowUsageKpiService {
 	@Override
 	protected DataCount point(Period period, Context context) {
 		long completed = period.runs().stream().filter(WorkflowUsageKpiService::isCompleted).count();
-		long failed = period.runs().stream().filter(WorkflowUsageKpiService::isFailed).count();
+		long failed = period.runs().stream().filter(WorkflowUsageKpiService::isError).count();
 		double rate = successRate(completed, failed);
 
 		Map<String, Object> hover = new LinkedHashMap<>();
 		hover.put("Completed Runs", completed);
-		hover.put("Failed Runs", failed);
+		hover.put("Error Runs", failed);
 		hover.put("Success Rate %", String.format("%.2f", rate));
 
 		DataCount dc = new DataCount();
@@ -95,15 +95,26 @@ public class WorkflowSuccessRateServiceImpl extends WorkflowUsageKpiService {
 		long failed = 0;
 		for (Period week : weeks) {
 			completed += week.runs().stream().filter(WorkflowUsageKpiService::isCompleted).count();
-			failed += week.runs().stream().filter(WorkflowUsageKpiService::isFailed).count();
+			failed += week.runs().stream().filter(WorkflowUsageKpiService::isError).count();
 		}
 		if (completed + failed == 0) {
 			return;
 		}
-		String kpiId = KPICode.WORKFLOW_SUCCESS_RATE.getKpiId();
 		String overall = String.valueOf(successRate(completed, failed));
-		kpiElement.setOverallMaturity(calculateMaturity(getMaturityRange(kpiId), kpiId, overall));
+		kpiElement.setOverallMaturity(maturityLevel(overall));
 		kpiElement.setOverAllMaturityValue(overall);
+	}
+
+	/** Maturity of a series: the success rate of all runs that finished in its periods. */
+	@Override
+	protected String maturityValue(List<Period> periods) {
+		long completed = 0;
+		long failed = 0;
+		for (Period period : periods) {
+			completed += period.runs().stream().filter(WorkflowUsageKpiService::isCompleted).count();
+			failed += period.runs().stream().filter(WorkflowUsageKpiService::isError).count();
+		}
+		return completed + failed == 0 ? null : String.valueOf(successRate(completed, failed));
 	}
 
 	@Override
@@ -118,12 +129,12 @@ public class WorkflowSuccessRateServiceImpl extends WorkflowUsageKpiService {
 		byWorkflow.forEach(
 				(workflow, runs) -> {
 					long completed = runs.stream().filter(WorkflowUsageKpiService::isCompleted).count();
-					long failed = runs.stream().filter(WorkflowUsageKpiService::isFailed).count();
+					long failed = runs.stream().filter(WorkflowUsageKpiService::isError).count();
 					KPIExcelData row = new KPIExcelData();
 					row.setDaysWeeks(week.label());
 					row.setWorkflow(workflow);
 					row.setCompletedRuns(String.valueOf(completed));
-					row.setFailedRuns(String.valueOf(failed));
+					row.setErrorRuns(String.valueOf(failed));
 					row.setSuccessRatePercentage(String.format("%.2f", successRate(completed, failed)));
 					rows.add(row);
 				});

@@ -1501,24 +1501,26 @@ public enum KPIExcelColumn {
 					"DOR Outcome")),
 	WORKFLOW_RUNS(
 			"kpi229",
-			Arrays.asList("Days/Weeks", "Workflow", "Completed Runs", "Failed Runs", "Total Runs")),
+			Arrays.asList("Days/Weeks", "Workflow", "Completed Runs", "Error Runs", "Total Runs")),
 	WORKFLOW_SUCCESS_RATE(
 			"kpi233",
-			Arrays.asList("Days/Weeks", "Workflow", "Completed Runs", "Failed Runs", "Success Rate %")),
+			Arrays.asList("Days/Weeks", "Workflow", "Completed Runs", "Error Runs", "Success Rate %")),
 	WORKFLOW_TOKENS_PER_RUN(
 			"kpi230",
 			Arrays.asList(
 					"Days/Weeks",
 					"Workflow",
 					"Completed Runs",
-					"Avg Prompt Tokens",
-					"Avg Completion Tokens",
-					"Avg Reasoning Tokens",
-					"Avg Tokens per Run")),
-	WORKFLOW_AI_COST(
-			"kpi231", Arrays.asList("Days/Weeks", "Workflow", "Completed Runs", "Cost (USD)")),
+					"Prompt Tokens",
+					"Completion Tokens",
+					"Reasoning Tokens",
+					"Tokens per Run")),
+	WORKFLOW_AI_COST("kpi231", Arrays.asList("Days/Weeks", "Workflow", "Completed Runs", "Cost")),
 	WORKFLOW_LLM_MODEL_MIX(
-			"kpi232", Arrays.asList("Days/Weeks", "Model", "Completed Runs", "Share %", "Cost (USD)")),
+			"kpi232", Arrays.asList("Days/Weeks", "Model", "Completed Runs", "Share %", "Cost")),
+	WORKFLOW_RUNS_PER_WORKFLOW(
+			"kpi234",
+			Arrays.asList("Days/Weeks", "Workflow", "Completed Runs", "Error Runs", "Total Runs")),
 	;
 
 	// @formatter:on

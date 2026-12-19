@@ -992,12 +992,14 @@ public enum FieldMappingEnum {
 					"dorMajorRewriteRevisionCountKPI228",
 					"jiraAcceptanceCriteriaCustomField",
 					"thresholdValueKPI228")),
-	// Workflow usage KPIs read run data only: no field mapping fields, the entries
+	// Workflow usage KPIs read run data only: only a project level threshold, the
+	// entries
 	// keep field-mapping save/load working
 	KPI229("Workflow Runs", KPISource.JENKINS.name(), List.of("thresholdValueKPI229")),
-	KPI230("Tokens per Run", KPISource.JENKINS.name(), List.of()),
+	KPI230("Tokens per Run", KPISource.JENKINS.name(), List.of("thresholdValueKPI230")),
 	KPI231("AI Cost", KPISource.JENKINS.name(), List.of()),
 	KPI232("LLM Model Mix", KPISource.JENKINS.name(), List.of()),
+	KPI234("Runs per Workflow", KPISource.JENKINS.name(), List.of()),
 	KPI233("Workflow Success Rate", KPISource.JENKINS.name(), List.of("thresholdValueKPI233")),
 	KPI311(
 			"Story Hygiene",

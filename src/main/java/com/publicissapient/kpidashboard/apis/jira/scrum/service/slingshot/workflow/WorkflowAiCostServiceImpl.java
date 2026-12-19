@@ -18,6 +18,7 @@
 
 package com.publicissapient.kpidashboard.apis.jira.scrum.service.slingshot.workflow;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -31,7 +32,7 @@ import com.publicissapient.kpidashboard.apis.model.KPIExcelData;
 import com.publicissapient.kpidashboard.common.model.application.DataCount;
 import com.publicissapient.kpidashboard.common.model.slingshot.SlingshotTaskRun;
 
-/** AI Cost (kpi231): cost in USD of the completed runs, one series per workflow. */
+/** AI Cost (kpi231): cost Slingshot reports for the completed runs, one series per workflow. */
 @Service
 public class WorkflowAiCostServiceImpl extends WorkflowUsageKpiService {
 
@@ -47,31 +48,33 @@ public class WorkflowAiCostServiceImpl extends WorkflowUsageKpiService {
 
 	@Override
 	protected DataCount point(Period period, Context context) {
-		Map<String, Object> value = new LinkedHashMap<>();
-		context.workflowSeries().forEach(workflow -> value.put(workflow, 0.0));
-		double total = 0;
+		Map<String, Double> costByWorkflow = new LinkedHashMap<>();
+		context.workflowSeries().forEach(workflow -> costByWorkflow.put(workflow, 0.0));
 		int completed = 0;
 		for (SlingshotTaskRun run : period.runs()) {
 			if (!isCompleted(run)) {
 				continue;
 			}
 			completed++;
-			total += nz(run.getTotalCost());
-			value.merge(
-					workflowName(run, context.workflowNames()),
-					nz(run.getTotalCost()),
-					(a, b) -> (double) a + (double) b);
+			costByWorkflow.merge(
+					workflowName(run, context.workflowNames()), nz(run.getTotalCost()), Double::sum);
 		}
-		value.replaceAll((k, v) -> round((double) v));
+		List<DataCount> parts = new ArrayList<>();
+		double total = 0;
+		for (Map.Entry<String, Double> entry : costByWorkflow.entrySet()) {
+			total += entry.getValue();
+			parts.add(part(entry.getKey(), round(entry.getValue())));
+		}
 
 		Map<String, Object> hover = new LinkedHashMap<>();
 		hover.put("Completed Runs", completed);
-		hover.put("Cost (USD)", round(total));
+		hover.put("Cost", round(total));
 
 		DataCount dc = new DataCount();
 		dc.setDate(isoDate(period));
 		dc.setSSprintName(period.label());
-		dc.setValue(value);
+		dc.setData(String.valueOf(round(total)));
+		dc.setValue(parts);
 		dc.setHoverValue(hover);
 		return dc;
 	}
@@ -91,7 +94,7 @@ public class WorkflowAiCostServiceImpl extends WorkflowUsageKpiService {
 							row.setDaysWeeks(week.label());
 							row.setWorkflow(workflow);
 							row.setCompletedRuns(String.valueOf(runs.size()));
-							row.setCostUsd(
+							row.setCost(
 									String.format(
 											"%.2f", round(runs.stream().mapToDouble(r -> nz(r.getTotalCost())).sum())));
 							rows.add(row);

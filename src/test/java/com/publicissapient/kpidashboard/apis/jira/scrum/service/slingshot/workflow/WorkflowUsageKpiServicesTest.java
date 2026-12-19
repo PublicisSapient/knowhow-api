@@ -28,16 +28,20 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
+import static org.mockito.Mockito.when;
 
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import com.publicissapient.kpidashboard.apis.appsetting.service.ConfigHelperService;
+import com.publicissapient.kpidashboard.apis.common.service.CommonService;
 import com.publicissapient.kpidashboard.apis.forecast.ForecastingManager;
 import com.publicissapient.kpidashboard.apis.jira.scrum.service.slingshot.workflow.WorkflowUsageKpiService.Context;
 import com.publicissapient.kpidashboard.apis.model.KPIExcelData;
@@ -56,13 +60,16 @@ class WorkflowUsageKpiServicesTest {
 					"Demo",
 					Map.of("wf-notes", "Release Notes Writer", "wf-tests", "Test Case Generator"),
 					List.of("Release Notes Writer", "Test Case Generator"),
-					List.of("gpt-a", "gpt-b"));
+					List.of("gpt-a", "gpt-b"),
+					List.of("Release Notes Writer", "Test Case Generator"));
 
 	private final WorkflowRunsServiceImpl runsKpi = new WorkflowRunsServiceImpl();
 	private final WorkflowSuccessRateServiceImpl successKpi = new WorkflowSuccessRateServiceImpl();
 	private final WorkflowTokensPerRunServiceImpl tokensKpi = new WorkflowTokensPerRunServiceImpl();
 	private final WorkflowAiCostServiceImpl costKpi = new WorkflowAiCostServiceImpl();
 	private final WorkflowLlmModelMixServiceImpl modelKpi = new WorkflowLlmModelMixServiceImpl();
+	private final WorkflowRunsPerWorkflowServiceImpl perWorkflowKpi =
+			new WorkflowRunsPerWorkflowServiceImpl();
 
 	@Test
 	void weeklyBiWeeklyAndMonthlyGroupsAreBucketedFromCalendarWeeks() {
@@ -96,7 +103,8 @@ class WorkflowUsageKpiServicesTest {
 
 	@Test
 	void noRunsGivesEmptyPeriodsAndNoErrors() {
-		for (WorkflowUsageKpiService kpi : List.of(runsKpi, successKpi, tokensKpi, costKpi, modelKpi)) {
+		for (WorkflowUsageKpiService kpi :
+				List.of(runsKpi, successKpi, tokensKpi, costKpi, modelKpi, perWorkflowKpi)) {
 			List<DataCountGroup> groups = kpi.buildGroups(TODAY, List.of(), CONTEXT);
 			assertEquals(3, groups.size());
 		}
@@ -122,7 +130,7 @@ class WorkflowUsageKpiServicesTest {
 
 		assertEquals(5.0, (double) point.getValue());
 		assertEquals(3L, point.getHoverValue().get("Completed Runs"));
-		assertEquals(1L, point.getHoverValue().get("Failed Runs"));
+		assertEquals(1L, point.getHoverValue().get("Error Runs"));
 	}
 
 	@Test
@@ -139,7 +147,7 @@ class WorkflowUsageKpiServicesTest {
 
 		assertEquals(75.0, (double) point.getValue());
 		assertEquals("75.00", point.getHoverValue().get("Success Rate %"));
-		assertEquals(1L, point.getHoverValue().get("Failed Runs"));
+		assertEquals(1L, point.getHoverValue().get("Error Runs"));
 	}
 
 	@Test
@@ -167,10 +175,47 @@ class WorkflowUsageKpiServicesTest {
 		FieldMapping fieldMapping = new FieldMapping();
 		fieldMapping.setThresholdValueKPI229("30");
 		fieldMapping.setThresholdValueKPI233("92.5");
+		fieldMapping.setThresholdValueKPI230("1200");
 
 		assertEquals(30.0, runsKpi.calculateThresholdValue(fieldMapping));
 		assertEquals(92.5, successKpi.calculateThresholdValue(fieldMapping));
+		assertEquals(1200.0, tokensKpi.calculateThresholdValue(fieldMapping));
 		assertNull(costKpi.calculateThresholdValue(fieldMapping));
+	}
+
+	@Test
+	void successRateSeriesCarryTheMaturityTheCardFooterReads() {
+		ConfigHelperService config = mock(ConfigHelperService.class);
+		when(config.calculateMaturity())
+				.thenReturn(Map.of("kpi233", List.of("-70", "70-80", "80-90", "90-95", "95-")));
+		CommonService common = mock(CommonService.class);
+		when(common.getMaturityLevel(anyList(), eq("kpi233"), eq("75.0"))).thenReturn("2");
+		ReflectionTestUtils.setField(successKpi, "configHelper", config);
+		ReflectionTestUtils.setField(successKpi, "commonService", common);
+		// 3 completed and 1 error run: 75 % of the finished runs completed
+		List<SlingshotTaskRun> runs =
+				List.of(
+						run("completed", TODAY),
+						run("completed", TODAY),
+						run("completed", TODAY),
+						run("error", TODAY));
+
+		DataCount weekly = successKpi.buildGroups(TODAY, runs, CONTEXT).get(0).getValue().get(0);
+
+		assertEquals("2", weekly.getMaturity());
+		assertEquals("75.0", weekly.getMaturityValue());
+	}
+
+	@Test
+	void noMaturityOnTheSeriesWhenNothingHasFinished() {
+		DataCount weekly =
+				successKpi
+						.buildGroups(TODAY, List.of(run("running", TODAY)), CONTEXT)
+						.get(0)
+						.getValue()
+						.get(0);
+
+		assertNull(weekly.getMaturity());
 	}
 
 	@Test
@@ -185,21 +230,73 @@ class WorkflowUsageKpiServicesTest {
 	}
 
 	@Test
-	void tokensPerRunAveragesCompletedRunsAndSplitsOutReasoning() {
+	void runsPerWorkflowCountsEveryStartedRunAndShowsCompletedAndErrorInTheHover() {
+		SlingshotTaskRun a = run("completed", TODAY);
+		a.setWorkflowId("wf-notes");
+		SlingshotTaskRun b = run("error", TODAY);
+		b.setWorkflowId("wf-notes");
+		SlingshotTaskRun c = run("running", TODAY);
+		c.setWorkflowId("wf-tests");
+
+		DataCount point =
+				points(perWorkflowKpi.buildGroups(TODAY, List.of(a, b, c), CONTEXT).get(0)).get(11);
+
+		Map<String, Object> parts = parts(point);
+		assertEquals(2, parts.get("Release Notes Writer"));
+		assertEquals(1, parts.get("Test Case Generator"));
+		assertEquals("3", point.getData());
+		assertEquals(3, point.getHoverValue().get("Total Runs"));
+		assertEquals("1 completed | 1 error", point.getHoverValue().get("Release Notes Writer"));
+		assertEquals("0 completed | 0 error", point.getHoverValue().get("Test Case Generator"));
+	}
+
+	@Test
+	void runsPerWorkflowKeepsEveryWorkflowAsASeriesEvenWithoutRunsInThePeriod() {
+		DataCount point = points(perWorkflowKpi.buildGroups(TODAY, List.of(), CONTEXT).get(0)).get(0);
+
+		Map<String, Object> parts = parts(point);
+		assertEquals(0, parts.get("Release Notes Writer"));
+		assertEquals(0, parts.get("Test Case Generator"));
+	}
+
+	@Test
+	void runsPerWorkflowExportHasOneRowPerWorkflow() {
+		SlingshotTaskRun a = run("completed", TODAY);
+		a.setWorkflowId("wf-notes");
+		SlingshotTaskRun b = run("error", TODAY);
+		b.setWorkflowId("wf-notes");
+		WorkflowUsageKpiService.Period week =
+				new WorkflowUsageKpiService.Period("w", TODAY, List.of(a, b));
+
+		List<KPIExcelData> rows = new ArrayList<>();
+		perWorkflowKpi.excelRows(week, CONTEXT, rows);
+
+		assertEquals(1, rows.size());
+		assertEquals("Release Notes Writer", rows.get(0).getWorkflow());
+		assertEquals("1", rows.get(0).getCompletedRuns());
+		assertEquals("1", rows.get(0).getErrorRuns());
+		assertEquals("2", rows.get(0).getTotalRuns());
+	}
+
+	@Test
+	void tokensPerRunAveragesTheCountsSlingshotReportsAsTheyAre() {
 		SlingshotTaskRun a = completed("wf-notes", "gpt-a", 0.01, 100, 50, 20);
 		SlingshotTaskRun b = completed("wf-notes", "gpt-a", 0.01, 300, 150, 60);
 		SlingshotTaskRun failed = run("error", TODAY);
 		failed.setPromptTokens(9999L);
 
-		DataCount point =
-				points(tokensKpi.buildGroups(TODAY, List.of(a, b, failed), CONTEXT).get(0)).get(11);
+		DataCountGroup weekly = tokensKpi.buildGroups(TODAY, List.of(a, b, failed), CONTEXT).get(0);
+		DataCount point = points(weekly).get(11);
 
-		Map<?, ?> value = (Map<?, ?>) point.getValue();
-		assertEquals(200.0, value.get("Prompt"));
-		assertEquals(100.0, value.get("Completion"));
-		assertEquals(40.0, value.get("Reasoning"));
-		assertEquals(340.0, point.getHoverValue().get("Avg Tokens per Run"));
+		// a line of the run total as Slingshot reports it (total = prompt + completion)
+		assertEquals(340.0, point.getValue());
+		assertEquals("340.00", point.getData());
+		assertEquals("Demo", weekly.getValue().get(0).getData());
 		assertEquals(2, point.getHoverValue().get("Completed Runs"));
+		assertEquals(200.0, point.getHoverValue().get("Prompt Tokens"));
+		assertEquals(140.0, point.getHoverValue().get("Completion Tokens"));
+		assertEquals(40.0, point.getHoverValue().get("Reasoning Tokens"));
+		assertEquals(340.0, point.getHoverValue().get("Tokens per Run"));
 	}
 
 	@Test
@@ -213,10 +310,11 @@ class WorkflowUsageKpiServicesTest {
 		DataCount point =
 				points(costKpi.buildGroups(TODAY, List.of(a, b, failed), CONTEXT).get(0)).get(11);
 
-		Map<?, ?> value = (Map<?, ?>) point.getValue();
-		assertEquals(0.01, value.get("Release Notes Writer"));
-		assertEquals(0.0, value.get("Test Case Generator"));
-		assertEquals(0.01, point.getHoverValue().get("Cost (USD)"));
+		Map<String, Object> parts = parts(point);
+		assertEquals(0.01, parts.get("Release Notes Writer"));
+		assertEquals(0.0, parts.get("Test Case Generator"));
+		assertEquals("0.01", point.getData());
+		assertEquals(0.01, point.getHoverValue().get("Cost"));
 	}
 
 	@Test
@@ -233,8 +331,8 @@ class WorkflowUsageKpiServicesTest {
 		Map<?, ?> value = (Map<?, ?>) point.getValue();
 		assertEquals(3, value.get("gpt-a"));
 		assertEquals(1, value.get("gpt-b"));
-		assertEquals("75.00% | USD 0.60", point.getHoverValue().get("gpt-a"));
-		assertEquals("25.00% | USD 1.00", point.getHoverValue().get("gpt-b"));
+		assertEquals("75.00% | 0.60", point.getHoverValue().get("gpt-a"));
+		assertEquals("25.00% | 1.00", point.getHoverValue().get("gpt-b"));
 	}
 
 	@Test
@@ -257,7 +355,7 @@ class WorkflowUsageKpiServicesTest {
 		assertEquals("Release Notes Writer", runsRows.get(0).getWorkflow());
 		assertEquals("2", runsRows.get(0).getTotalRuns());
 		assertEquals("1", runsRows.get(0).getCompletedRuns());
-		assertEquals("1", runsRows.get(0).getFailedRuns());
+		assertEquals("1", runsRows.get(0).getErrorRuns());
 
 		List<KPIExcelData> rateRows = new java.util.ArrayList<>();
 		successKpi.excelRows(week, CONTEXT, rateRows);
@@ -267,7 +365,14 @@ class WorkflowUsageKpiServicesTest {
 		modelKpi.excelRows(week, CONTEXT, modelRows);
 		assertEquals("gpt-a", modelRows.get(0).getModel());
 		assertEquals("100.00", modelRows.get(0).getSharePercentage());
-		assertEquals("0.10", modelRows.get(0).getCostUsd());
+		assertEquals("0.10", modelRows.get(0).getCost());
+	}
+
+	@SuppressWarnings("unchecked")
+	private static Map<String, Object> parts(DataCount point) {
+		Map<String, Object> parts = new java.util.LinkedHashMap<>();
+		((List<DataCount>) point.getValue()).forEach(p -> parts.put(p.getSubFilter(), p.getValue()));
+		return parts;
 	}
 
 	@SuppressWarnings("unchecked")

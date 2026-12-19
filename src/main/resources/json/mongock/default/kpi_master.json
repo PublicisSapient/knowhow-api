@@ -6385,7 +6385,7 @@
     "kanban": false,
     "groupId": 319,
     "kpiInfo": {
-      "definition": "Number of Slingshot workflow runs started in the period, with how many of them completed and how many failed."
+      "definition": "Number of Slingshot workflow runs started in the period, with how many of them completed and how many ended in error."
     },
     "kpiFilter": "dropDown",
     "aggregationCriteria": "sum",
@@ -6405,7 +6405,7 @@
     "kpiCategory": "Slingshot",
     "kpiSubCategory": "Workflow",
     "kpiUnit": "Tokens",
-    "chartType": "stacked-area",
+    "chartType": "line",
     "xAxisLabel": "Weeks",
     "yAxisLabel": "Tokens",
     "showTrend": false,
@@ -6416,13 +6416,14 @@
     "kanban": false,
     "groupId": 320,
     "kpiInfo": {
-      "definition": "Average tokens used by a completed workflow run in the period, split into prompt, completion and reasoning tokens. Failed runs carry no usage and are not counted."
+      "definition": "Average tokens Slingshot reports for a completed workflow run in the period, shown as reported: prompt and completion tokens (the run total is their sum). Reasoning tokens are listed in the table. Runs that ended in error are not counted."
     },
     "kpiFilter": "dropDown",
     "aggregationCriteria": "average",
     "isAdditionalFilterSupport": false,
     "combinedKpiSource": "Slingshot",
-    "kpiSubCategoryOrder": 5
+    "kpiSubCategoryOrder": 5,
+    "thresholdValue": 1000
   },
   {
     "kpiId": "kpi231",
@@ -6431,10 +6432,10 @@
     "defaultOrder": 5,
     "kpiCategory": "Slingshot",
     "kpiSubCategory": "Workflow",
-    "kpiUnit": "USD",
-    "chartType": "stacked-area",
+    "kpiUnit": "",
+    "chartType": "stackedColumn",
     "xAxisLabel": "Weeks",
-    "yAxisLabel": "Cost (USD)",
+    "yAxisLabel": "Cost",
     "showTrend": false,
     "isPositiveTrend": true,
     "calculateMaturity": false,
@@ -6443,7 +6444,7 @@
     "kanban": false,
     "groupId": 321,
     "kpiInfo": {
-      "definition": "Cost in USD of the completed workflow runs in the period, split by workflow. It is the sum of the model cost Slingshot reports for each run."
+      "definition": "Cost of the completed workflow runs in the period, split by workflow. It is the sum of the cost Slingshot reports for each run (Slingshot gives no currency)."
     },
     "kpiFilter": "dropDown",
     "aggregationCriteria": "sum",
@@ -6470,7 +6471,7 @@
     "kanban": false,
     "groupId": 322,
     "kpiInfo": {
-      "definition": "Number of completed workflow runs per LLM model in the period. The hover shows each model's share of the runs and its cost in USD."
+      "definition": "Number of completed workflow runs per LLM model in the period. The hover shows each model's share of the runs and their cost."
     },
     "kpiFilter": "dropDown",
     "aggregationCriteria": "sum",
@@ -6482,7 +6483,7 @@
     "kpiId": "kpi233",
     "kpiName": "Workflow Success Rate",
     "isDeleted": "False",
-    "defaultOrder": 3,
+    "defaultOrder": 2,
     "kpiCategory": "Slingshot",
     "kpiSubCategory": "Workflow",
     "kpiUnit": "%",
@@ -6497,7 +6498,7 @@
     "kanban": false,
     "groupId": 323,
     "kpiInfo": {
-      "definition": "Share of the workflow runs that have finished in the period that completed successfully. Success rate = completed runs / (completed runs + failed runs)."
+      "definition": "Share of the workflow runs that have finished in the period that completed successfully. Success rate = completed runs / (completed runs + error runs)."
     },
     "kpiFilter": "dropDown",
     "aggregationCriteria": "average",
@@ -6515,5 +6516,32 @@
     "forecastModel": "thetaMethod",
     "upperThresholdBG": "white",
     "lowerThresholdBG": "red"
+  },
+  {
+    "kpiId": "kpi234",
+    "kpiName": "Runs per Workflow",
+    "isDeleted": "False",
+    "defaultOrder": 3,
+    "kpiCategory": "Slingshot",
+    "kpiSubCategory": "Workflow",
+    "kpiUnit": "Runs",
+    "chartType": "stackedColumn",
+    "xAxisLabel": "Weeks",
+    "yAxisLabel": "Runs",
+    "showTrend": false,
+    "isPositiveTrend": true,
+    "calculateMaturity": false,
+    "hideOverallFilter": true,
+    "kpiSource": "Jenkins",
+    "kanban": false,
+    "groupId": 324,
+    "kpiInfo": {
+      "definition": "Number of workflow runs started in the period, per workflow. Every run counts, whatever its status; the hover shows how many completed and how many ended in error."
+    },
+    "kpiFilter": "dropDown",
+    "aggregationCriteria": "sum",
+    "isAdditionalFilterSupport": false,
+    "combinedKpiSource": "Slingshot",
+    "kpiSubCategoryOrder": 5
   }
 ]

@@ -71,7 +71,7 @@ public class WorkflowRunsServiceImpl extends WorkflowUsageKpiService {
 		Map<String, Object> hover = new LinkedHashMap<>();
 		hover.put("Total Runs", runs.size());
 		hover.put("Completed Runs", runs.stream().filter(WorkflowUsageKpiService::isCompleted).count());
-		hover.put("Failed Runs", runs.stream().filter(WorkflowUsageKpiService::isFailed).count());
+		hover.put("Error Runs", runs.stream().filter(WorkflowUsageKpiService::isError).count());
 
 		DataCount dc = new DataCount();
 		dc.setSProjectName(context.projectName());
@@ -99,8 +99,8 @@ public class WorkflowRunsServiceImpl extends WorkflowUsageKpiService {
 					row.setWorkflow(workflow);
 					row.setCompletedRuns(
 							String.valueOf(runs.stream().filter(WorkflowUsageKpiService::isCompleted).count()));
-					row.setFailedRuns(
-							String.valueOf(runs.stream().filter(WorkflowUsageKpiService::isFailed).count()));
+					row.setErrorRuns(
+							String.valueOf(runs.stream().filter(WorkflowUsageKpiService::isError).count()));
 					row.setTotalRuns(String.valueOf(runs.size()));
 					rows.add(row);
 				});

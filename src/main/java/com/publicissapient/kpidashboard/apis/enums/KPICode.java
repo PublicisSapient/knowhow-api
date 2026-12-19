@@ -369,6 +369,8 @@ public enum KPICode {
 	WORKFLOW_LLM_MODEL_MIX("kpi232", KPISource.JENKINS.name()),
 	/** Workflow Success Rate (Slingshot / Workflow) */
 	WORKFLOW_SUCCESS_RATE("kpi233", KPISource.JENKINS.name()),
+	/** Runs per Workflow (Slingshot / Workflow) */
+	WORKFLOW_RUNS_PER_WORKFLOW("kpi234", KPISource.JENKINS.name()),
 	STORY_HYGIENE("kpi311", KPISource.JIRA.name()),
 	/** Epic Hygiene / Readiness */
 	EPIC_HYGIENE("kpi312", KPISource.JIRA.name());

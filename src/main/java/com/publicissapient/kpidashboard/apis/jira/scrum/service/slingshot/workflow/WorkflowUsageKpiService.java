@@ -60,7 +60,7 @@ import com.publicissapient.kpidashboard.common.repository.slingshot.SlingshotWor
 import com.publicissapient.kpidashboard.common.util.DateUtil;
 
 /**
- * Shared base of the Slingshot "Workflow" usage KPIs (kpi229 - kpi232). They read the runs the
+ * Shared base of the Slingshot "Workflow" usage KPIs (kpi229 - kpi234). They read the runs the
  * Slingshot processor stores and are served through the Jenkins KPI route like the other
  * Mongo-backed Slingshot KPIs (kpiSource Jenkins, combinedKpiSource Slingshot).
  *
@@ -102,7 +102,8 @@ public abstract class WorkflowUsageKpiService
 			String projectName,
 			Map<String, String> workflowNames,
 			List<String> workflowSeries,
-			List<String> modelSeries) {}
+			List<String> modelSeries,
+			List<String> startedWorkflowSeries) {}
 
 	protected abstract KPICode kpiCode();
 
@@ -124,6 +125,24 @@ public abstract class WorkflowUsageKpiService
 	/** True for the line KPIs: their Weekly / Bi-Weekly / Monthly series get forecast points. */
 	protected boolean forecast() {
 		return false;
+	}
+
+	/**
+	 * The value the maturity of a series is taken from (null when the KPI has no maturity or nothing
+	 * has finished in the periods).
+	 */
+	protected String maturityValue(List<Period> periods) {
+		return null;
+	}
+
+	/** The maturity level (1-5) of a value from the kpi_master bands, or null when there are none. */
+	protected String maturityLevel(String value) {
+		if (value == null || configHelper == null) {
+			return null;
+		}
+		String kpiId = kpiCode().getKpiId();
+		List<String> range = configHelper.calculateMaturity().get(kpiId);
+		return range == null ? null : calculateMaturity(range, kpiId, value);
 	}
 
 	/** Called with the latest 12 weeks (oldest first) once the chart data is built. */
@@ -156,7 +175,8 @@ public abstract class WorkflowUsageKpiService
 						projectNode.getProjectFilter().getName(),
 						workflowNames,
 						series(runs, r -> workflowName(r, workflowNames)),
-						series(runs, WorkflowUsageKpiService::modelName));
+						series(runs, WorkflowUsageKpiService::modelName),
+						startedSeries(runs, r -> workflowName(r, workflowNames)));
 		LocalDate today = LocalDate.now();
 		List<DataCountGroup> groups = buildGroups(today, runs, context);
 		addForecasts(groups);
@@ -253,6 +273,13 @@ public abstract class WorkflowUsageKpiService
 			DataCount wrapper = new DataCount();
 			wrapper.setData(context.projectName());
 			wrapper.setValue(points);
+			// the footer of the card reads the maturity from the series, not from the card
+			String maturityValue = maturityValue(periods);
+			String maturity = maturityLevel(maturityValue);
+			if (maturity != null) {
+				wrapper.setMaturity(maturity);
+				wrapper.setMaturityValue(maturityValue);
+			}
 			group.setValue(List.of(wrapper));
 		} else {
 			group.setValue(points);
@@ -321,6 +348,14 @@ public abstract class WorkflowUsageKpiService
 				LocalDateTime.parse(period.start() + DateUtil.ZERO_TIME_FORMAT));
 	}
 
+	/** One stacked part of a period (a stacked-column chart reads subFilter and value). */
+	protected static DataCount part(String subFilter, Object value) {
+		DataCount part = new DataCount();
+		part.setSubFilter(subFilter);
+		part.setValue(value);
+		return part;
+	}
+
 	protected static String workflowName(SlingshotTaskRun run, Map<String, String> workflowNames) {
 		String name = run.getWorkflowId() == null ? null : workflowNames.get(run.getWorkflowId());
 		if (name != null) {
@@ -337,8 +372,8 @@ public abstract class WorkflowUsageKpiService
 		return COMPLETED.equalsIgnoreCase(run.getStatus());
 	}
 
-	protected static boolean isFailed(SlingshotTaskRun run) {
-		return "error".equalsIgnoreCase(run.getStatus()) || "failed".equalsIgnoreCase(run.getStatus());
+	protected static boolean isError(SlingshotTaskRun run) {
+		return "error".equalsIgnoreCase(run.getStatus());
 	}
 
 	protected static double round(double value) {
@@ -353,6 +388,14 @@ public abstract class WorkflowUsageKpiService
 
 	protected static double nz(Number value) {
 		return value == null ? 0.0 : value.doubleValue();
+	}
+
+	/** Sorted names seen on any started run (whatever its status) in the whole window. */
+	private static List<String> startedSeries(
+			List<SlingshotTaskRun> runs, java.util.function.Function<SlingshotTaskRun, String> name) {
+		TreeSet<String> names = new TreeSet<>();
+		runs.forEach(r -> names.add(name.apply(r)));
+		return new ArrayList<>(names);
 	}
 
 	/** Sorted names seen on completed runs in the whole window, so area-chart series stay stable. */

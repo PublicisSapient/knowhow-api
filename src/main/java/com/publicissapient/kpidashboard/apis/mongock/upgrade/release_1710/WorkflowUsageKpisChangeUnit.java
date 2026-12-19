@@ -32,13 +32,12 @@ import io.mongock.api.annotations.Execution;
 import io.mongock.api.annotations.RollbackExecution;
 
 /**
- * Adds the five Slingshot "Workflow" usage KPIs (kpi229 - kpi233) and moves the Sandbox tab from 5
+ * Adds the six Slingshot "Workflow" usage KPIs (kpi229 - kpi234) and moves the Sandbox tab from 5
  * to 6 so Workflow sits between Quality (4) and Sandbox.
  *
- * <p>defaultOrder follows the position in the Slingshot metrics deck (runs 1, runs per workflow 2,
- * success rate 3, tokens 4, cost 5, model mix 6), so the KPIs still to come slot in without
- * renumbering; 2 stays free for "Runs per Workflow". The ids are not in display order: kpi233
- * (success rate) was split out of kpi229 later.
+ * <p>defaultOrder: runs 1, success rate 2, runs per workflow 3, tokens 4, cost 5, model mix 6. The
+ * ids are not in display order: kpi233 (success rate) was split out of kpi229 and kpi234 (runs per
+ * workflow) came last.
  *
  * <p>Workflow Runs and Workflow Success Rate are line charts with forecast, a project level
  * threshold and (success rate only) a maturity. The KPIs are served through the Jenkins KPI route
@@ -62,9 +61,9 @@ public class WorkflowUsageKpisChangeUnit {
 	private static final int SANDBOX_TAB_ORDER = 6;
 	private static final int OLD_SANDBOX_TAB_ORDER = 5;
 	private static final List<String> KPI_IDS =
-			List.of("kpi229", "kpi230", "kpi231", "kpi232", "kpi233");
+			List.of("kpi229", "kpi230", "kpi231", "kpi232", "kpi233", "kpi234");
 	private static final List<String> THRESHOLD_FIELDS =
-			List.of("thresholdValueKPI229", "thresholdValueKPI233");
+			List.of("thresholdValueKPI229", "thresholdValueKPI230", "thresholdValueKPI233");
 
 	@Execution
 	public void execution(MongoTemplate mongoTemplate) {
@@ -80,49 +79,51 @@ public class WorkflowUsageKpisChangeUnit {
 								"sum",
 								319,
 								"Number of Slingshot workflow runs started in the period, with how many of them"
-										+ " completed and how many failed.")
+										+ " completed and how many ended in error.")
 						.append("showTrend", true)
 						.append("thresholdValue", 25)
 						.append("forecastModel", "thetaMethod")
 						.append("upperThresholdBG", "white")
 						.append("lowerThresholdBG", "red"),
-				Arrays.asList("Days/Weeks", "Workflow", "Completed Runs", "Failed Runs", "Total Runs"));
+				Arrays.asList("Days/Weeks", "Workflow", "Completed Runs", "Error Runs", "Total Runs"));
 		upsertKpi(
 				mongoTemplate,
 				kpi(
-						"kpi230",
-						"Tokens per Run",
-						4,
-						"stacked-area",
-						"Tokens",
-						"Tokens",
-						"average",
-						320,
-						"Average tokens used by a completed workflow run in the period, split into prompt,"
-								+ " completion and reasoning tokens. Failed runs carry no usage and are not"
-								+ " counted."),
+								"kpi230",
+								"Tokens per Run",
+								4,
+								"line",
+								"Tokens",
+								"Tokens",
+								"average",
+								320,
+								"Average tokens Slingshot reports for a completed workflow run in the period, shown as"
+										+ " reported: prompt and completion tokens (the run total is their sum). Reasoning"
+										+ " tokens are listed in the table. Runs that ended in error are not"
+										+ " counted.")
+						.append("thresholdValue", 1000),
 				Arrays.asList(
 						"Days/Weeks",
 						"Workflow",
 						"Completed Runs",
-						"Avg Prompt Tokens",
-						"Avg Completion Tokens",
-						"Avg Reasoning Tokens",
-						"Avg Tokens per Run"));
+						"Prompt Tokens",
+						"Completion Tokens",
+						"Reasoning Tokens",
+						"Tokens per Run"));
 		upsertKpi(
 				mongoTemplate,
 				kpi(
 						"kpi231",
 						"AI Cost",
 						5,
-						"stacked-area",
-						"USD",
-						"Cost (USD)",
+						"stackedColumn",
+						"",
+						"Cost",
 						"sum",
 						321,
-						"Cost in USD of the completed workflow runs in the period, split by workflow. It is the"
-								+ " sum of the model cost Slingshot reports for each run."),
-				Arrays.asList("Days/Weeks", "Workflow", "Completed Runs", "Cost (USD)"));
+						"Cost of the completed workflow runs in the period, split by workflow. It is the sum of"
+								+ " the cost Slingshot reports for each run (Slingshot gives no currency)."),
+				Arrays.asList("Days/Weeks", "Workflow", "Completed Runs", "Cost"));
 		upsertKpi(
 				mongoTemplate,
 				kpi(
@@ -135,21 +136,21 @@ public class WorkflowUsageKpisChangeUnit {
 						"sum",
 						322,
 						"Number of completed workflow runs per LLM model in the period. The hover shows each"
-								+ " model's share of the runs and its cost in USD."),
-				Arrays.asList("Days/Weeks", "Model", "Completed Runs", "Share %", "Cost (USD)"));
+								+ " model's share of the runs and their cost."),
+				Arrays.asList("Days/Weeks", "Model", "Completed Runs", "Share %", "Cost"));
 		upsertKpi(
 				mongoTemplate,
 				kpi(
 								"kpi233",
 								"Workflow Success Rate",
-								3,
+								2,
 								"line",
 								"%",
 								"Percentage",
 								"average",
 								323,
 								"Share of the workflow runs that have finished in the period that completed"
-										+ " successfully. Success rate = completed runs / (completed runs + failed"
+										+ " successfully. Success rate = completed runs / (completed runs + error"
 										+ " runs).")
 						.append("showTrend", true)
 						.append("calculateMaturity", true)
@@ -158,7 +159,21 @@ public class WorkflowUsageKpisChangeUnit {
 						.append("forecastModel", "thetaMethod")
 						.append("upperThresholdBG", "white")
 						.append("lowerThresholdBG", "red"),
-				Arrays.asList("Days/Weeks", "Workflow", "Completed Runs", "Failed Runs", "Success Rate %"));
+				Arrays.asList("Days/Weeks", "Workflow", "Completed Runs", "Error Runs", "Success Rate %"));
+		upsertKpi(
+				mongoTemplate,
+				kpi(
+						"kpi234",
+						"Runs per Workflow",
+						3,
+						"stackedColumn",
+						"Runs",
+						"Runs",
+						"sum",
+						324,
+						"Number of workflow runs started in the period, per workflow. Every run counts, whatever"
+								+ " its status; the hover shows how many completed and how many ended in error."),
+				Arrays.asList("Days/Weeks", "Workflow", "Completed Runs", "Error Runs", "Total Runs"));
 		THRESHOLD_FIELDS.forEach(field -> upsertThresholdField(mongoTemplate, field));
 		setSandboxTabOrder(mongoTemplate, SANDBOX_TAB_ORDER);
 	}

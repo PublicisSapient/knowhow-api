@@ -63,7 +63,7 @@ public class WorkflowLlmModelMixServiceImpl extends WorkflowUsageKpiService {
 					value.put(model, runs.size());
 					hover.put(
 							model,
-							String.format("%.2f%% | USD %.2f", share(runs.size(), completed.size()), cost(runs)));
+							String.format("%.2f%% | %.2f", share(runs.size(), completed.size()), cost(runs)));
 				});
 
 		DataCount dc = new DataCount();
@@ -89,7 +89,7 @@ public class WorkflowLlmModelMixServiceImpl extends WorkflowUsageKpiService {
 							row.setModel(model);
 							row.setCompletedRuns(String.valueOf(runs.size()));
 							row.setSharePercentage(String.format("%.2f", share(runs.size(), completed.size())));
-							row.setCostUsd(String.format("%.2f", cost(runs)));
+							row.setCost(String.format("%.2f", cost(runs)));
 							rows.add(row);
 						});
 	}

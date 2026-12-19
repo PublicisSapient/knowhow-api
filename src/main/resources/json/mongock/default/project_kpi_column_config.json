@@ -5374,7 +5374,7 @@
         "isDefault": true
       },
       {
-        "columnName": "Failed Runs",
+        "columnName": "Error Runs",
         "order": 4,
         "isShown": true,
         "isDefault": true
@@ -5410,25 +5410,25 @@
         "isDefault": true
       },
       {
-        "columnName": "Avg Prompt Tokens",
+        "columnName": "Prompt Tokens",
         "order": 4,
         "isShown": true,
         "isDefault": true
       },
       {
-        "columnName": "Avg Completion Tokens",
+        "columnName": "Completion Tokens",
         "order": 5,
         "isShown": true,
         "isDefault": true
       },
       {
-        "columnName": "Avg Reasoning Tokens",
+        "columnName": "Reasoning Tokens",
         "order": 6,
         "isShown": true,
         "isDefault": true
       },
       {
-        "columnName": "Avg Tokens per Run",
+        "columnName": "Tokens per Run",
         "order": 7,
         "isShown": true,
         "isDefault": true
@@ -5458,7 +5458,7 @@
         "isDefault": true
       },
       {
-        "columnName": "Cost (USD)",
+        "columnName": "Cost",
         "order": 4,
         "isShown": true,
         "isDefault": true
@@ -5494,7 +5494,7 @@
         "isDefault": true
       },
       {
-        "columnName": "Cost (USD)",
+        "columnName": "Cost",
         "order": 5,
         "isShown": true,
         "isDefault": true
@@ -5524,7 +5524,7 @@
         "isDefault": true
       },
       {
-        "columnName": "Failed Runs",
+        "columnName": "Error Runs",
         "order": 4,
         "isShown": true,
         "isDefault": true
@@ -5535,6 +5535,17 @@
         "isShown": true,
         "isDefault": true
       }
+    ]
+  },
+  {
+    "basicProjectConfigId": null,
+    "kpiId": "kpi234",
+    "kpiColumnDetails": [
+      { "columnName": "Days/Weeks", "order": 1, "isShown": true, "isDefault": true },
+      { "columnName": "Workflow", "order": 2, "isShown": true, "isDefault": true },
+      { "columnName": "Completed Runs", "order": 3, "isShown": true, "isDefault": true },
+      { "columnName": "Error Runs", "order": 4, "isShown": true, "isDefault": true },
+      { "columnName": "Total Runs", "order": 5, "isShown": true, "isDefault": true }
     ]
   }
 ]
