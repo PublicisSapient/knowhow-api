@@ -52,6 +52,7 @@ import org.junit.Before;
 import org.junit.Test;
 import org.junit.jupiter.api.Assertions;
 import org.junit.runner.RunWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
@@ -467,6 +468,29 @@ public class ConnectionServiceImplTest {
 		when(connectionRepository.findByTypeAndSharedConnection("Zephyr", false)).thenReturn(connList);
 		ServiceResponse serviceResponse = connectionServiceImpl.saveConnectionDetails(connectionInput);
 		assertTrue(serviceResponse.getSuccess());
+	}
+
+	@Test
+	public void testSaveConnectionDetailsSlingshotEncryptsTokenAndHidesItInResponse() {
+		Connection connection = new Connection();
+		connection.setType(ProcessorConstants.SLINGSHOT);
+		connection.setConnectionName("Slingshot Test Connection");
+		connection.setBaseUrl("https://sapientaiproducts.com/save/api/v1");
+		connection.setPassword("plain-token");
+		connection.setSharedConnection(false);
+		when(authenticationService.getLoggedInUser())
+				.thenReturn(new UserInfoPrincipal("test", "", "SSO"));
+		when(aesEncryptionService.encrypt("plain-token", "aeskey")).thenReturn("encrypted-token");
+		when(connectionRepository.save(any(Connection.class)))
+				.thenAnswer(invocation -> invocation.getArgument(0));
+
+		ServiceResponse response = connectionServiceImpl.saveConnectionDetails(connection);
+
+		assertTrue(response.getSuccess());
+		ArgumentCaptor<Connection> saved = ArgumentCaptor.forClass(Connection.class);
+		verify(connectionRepository).save(saved.capture());
+		assertEquals("encrypted-token", saved.getValue().getPassword());
+		assertEquals("", ((ConnectionDTO) response.getData()).getPassword());
 	}
 
 	/** 3. Input String id is null */

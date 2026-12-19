@@ -773,6 +773,7 @@ public class ConnectionServiceImpl implements ConnectionService {
 			case ProcessorConstants.BAMBOO:
 			case ProcessorConstants.TEAMCITY:
 			case ProcessorConstants.BITBUCKET:
+			case ProcessorConstants.SLINGSHOT:
 				setEncryptedPasswordFieldForDb(conn);
 				break;
 			case ProcessorConstants.GITLAB:
@@ -822,6 +823,7 @@ public class ConnectionServiceImpl implements ConnectionService {
 			case ProcessorConstants.TEAMCITY:
 			case ProcessorConstants.BITBUCKET:
 			case ProcessorConstants.ARGOCD:
+			case ProcessorConstants.SLINGSHOT:
 				connectionDTO.setPassword("");
 				break;
 			case ProcessorConstants.GITLAB:
