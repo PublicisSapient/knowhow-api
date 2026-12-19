@@ -202,8 +202,14 @@ public class FieldMappingServiceImpl implements FieldMappingService {
 		List<String> projectLevelThresholdFields = getProjectLevelThresholdFields();
 		FieldMapping fieldMapping =
 				configHelperService.getFieldMappingMap().get(projectToolConfig.getBasicProjectConfigId());
+		if (fieldMapping == null) {
+			// e.g. a Slingshot-only project has no field mapping yet: show the KPI
+			// defaults; the
+			// first save creates the record (upsert)
+			fieldMapping = new FieldMapping();
+		}
 		List<FieldMappingResponse> fieldMappingResponses = new ArrayList<>();
-		if (CollectionUtils.isNotEmpty(fields) && fieldMapping != null) {
+		if (CollectionUtils.isNotEmpty(fields)) {
 			Class<FieldMapping> fieldMappingClass = FieldMapping.class;
 			for (String field : fields) {
 				FieldMappingResponse mappingResponse = new FieldMappingResponse();

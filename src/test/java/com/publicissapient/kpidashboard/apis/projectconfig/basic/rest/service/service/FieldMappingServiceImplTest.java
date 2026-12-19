@@ -19,6 +19,7 @@
 package com.publicissapient.kpidashboard.apis.projectconfig.basic.rest.service.service;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
@@ -400,6 +401,22 @@ public class FieldMappingServiceImplTest {
 		assertEquals(
 				scrumFieldMapping.getResolutionTypeForRejectionRCAKPI36(),
 				resolutionTypeForRejectionRCAKPI36);
+	}
+
+	@Test
+	public void getKpiSpecificFieldsForProjectWithoutFieldMapping()
+			throws NoSuchFieldException, IllegalAccessException {
+		// e.g. a Slingshot-only project has no field mapping record yet: its KPI fields
+		// must
+		// still be returned (empty values) so the settings dialog can be filled and
+		// saved
+		List<FieldMappingResponse> fieldMappingResponses =
+				fieldMappingService.getKpiSpecificFieldsAndHistory(
+						KPICode.getKPI("kpi36"),
+						createProjectToolConfigOpt(new ObjectId()).get(),
+						new FieldMappingMeta());
+		assertNotNull(fieldMappingResponses);
+		assertFalse(fieldMappingResponses.isEmpty());
 	}
 
 	@Test
