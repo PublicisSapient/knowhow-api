@@ -151,6 +151,11 @@ public class CustomApiConfig { // NOPMD
 	@Getter
 	private String slingshotBaseUrl;
 
+	/** Query string passed to the Slingshot projects API to pick the workspaces; empty means all. */
+	@Value("${slingshot.projectFilter:category=slingshot}")
+	@Getter
+	private String slingshotProjectFilter;
+
 	private Map<String, String> notificationSubject;
 
 	@Value("${notification.switch}")

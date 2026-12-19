@@ -27,7 +27,7 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class SlingshotProjectService {
 
-	private static final String PROJECTS_PATH = "/projects?category=slingshot";
+	private static final String PROJECTS_PATH = "/projects";
 	private static final ParameterizedTypeReference<List<SlingshotProjectDto>> PROJECT_LIST_TYPE =
 			new ParameterizedTypeReference<>() {};
 
@@ -53,7 +53,11 @@ public class SlingshotProjectService {
 		headers.setBearerAuth(restAPIUtils.decryptPassword(connection.getPassword()));
 		headers.setAccept(List.of(MediaType.APPLICATION_JSON));
 
-		String url = customApiConfig.getSlingshotBaseUrl() + PROJECTS_PATH;
+		String filter = customApiConfig.getSlingshotProjectFilter();
+		String url =
+				customApiConfig.getSlingshotBaseUrl()
+						+ PROJECTS_PATH
+						+ (StringUtils.isBlank(filter) ? "" : "?" + filter);
 		try {
 			List<SlingshotProjectDto> projects =
 					restTemplate

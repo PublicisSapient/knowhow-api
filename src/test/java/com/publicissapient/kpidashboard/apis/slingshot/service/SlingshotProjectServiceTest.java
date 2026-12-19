@@ -81,12 +81,17 @@ class SlingshotProjectServiceTest {
 	}
 
 	private void givenConnectionWithToken() {
+		givenConnectionWithToken("category=slingshot");
+	}
+
+	private void givenConnectionWithToken(String projectFilter) {
 		Connection connection = new Connection();
 		connection.setPassword("encrypted-token");
 		when(connectionRepository.findById(new ObjectId(connectionId)))
 				.thenReturn(Optional.of(connection));
 		when(restAPIUtils.decryptPassword("encrypted-token")).thenReturn("plain-token");
 		when(customApiConfig.getSlingshotBaseUrl()).thenReturn(BASE_URL);
+		when(customApiConfig.getSlingshotProjectFilter()).thenReturn(projectFilter);
 	}
 
 	@Test
@@ -114,6 +119,28 @@ class SlingshotProjectServiceTest {
 				new ObjectMapper()
 						.readValue(new ObjectMapper().writeValueAsString(projects), new TypeReference<>() {});
 		assertEquals(List.of("id", "name", "giturl"), List.copyOf(serialized.get(0).keySet()));
+	}
+
+	@Test
+	void usesTheConfiguredProjectFilter() {
+		givenConnectionWithToken("category=sustain");
+		server
+				.expect(requestTo(BASE_URL + "/projects?category=sustain"))
+				.andRespond(withSuccess("[]", MediaType.APPLICATION_JSON));
+
+		assertTrue(service.getProjects(connectionId).isEmpty());
+		server.verify();
+	}
+
+	@Test
+	void sendsNoFilterWhenTheConfiguredFilterIsEmpty() {
+		givenConnectionWithToken("");
+		server
+				.expect(requestTo(BASE_URL + "/projects"))
+				.andRespond(withSuccess("[]", MediaType.APPLICATION_JSON));
+
+		assertTrue(service.getProjects(connectionId).isEmpty());
+		server.verify();
 	}
 
 	@Test
