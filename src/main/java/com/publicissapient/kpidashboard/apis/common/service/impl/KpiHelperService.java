@@ -147,6 +147,7 @@ public class KpiHelperService { // NOPMD
 	private static final String TOOL_RALLY = "Rally";
 	private static final String TOOL_JENKIN = "Jenkins";
 	private static final String TOOL_SONAR = "Sonar";
+	private static final String TOOL_SLINGSHOT = "Slingshot";
 
 	private final JiraIssueCustomHistoryRepository jiraIssueCustomHistoryRepository;
 
@@ -1779,6 +1780,10 @@ public class KpiHelperService { // NOPMD
 			return projectToolMap.get(TOOL_JENKIN);
 		} else if (projectToolMap.containsKey(TOOL_SONAR)) {
 			return projectToolMap.get(TOOL_SONAR);
+		} else if (projectToolMap.containsKey(TOOL_SLINGSHOT)) {
+			// a project that only has the Slingshot tool still needs its KPI settings
+			// (targets)
+			return projectToolMap.get(TOOL_SLINGSHOT);
 		}
 		return List.of();
 	}

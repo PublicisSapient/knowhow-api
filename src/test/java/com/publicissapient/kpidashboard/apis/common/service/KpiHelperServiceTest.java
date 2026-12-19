@@ -66,6 +66,7 @@ import com.publicissapient.kpidashboard.apis.errors.ApplicationException;
 import com.publicissapient.kpidashboard.apis.filter.service.FilterHelperService;
 import com.publicissapient.kpidashboard.apis.model.AccountHierarchyData;
 import com.publicissapient.kpidashboard.apis.model.AccountHierarchyDataKanban;
+import com.publicissapient.kpidashboard.apis.model.FieldMappingStructureResponse;
 import com.publicissapient.kpidashboard.apis.model.KpiElement;
 import com.publicissapient.kpidashboard.apis.model.KpiRequest;
 import com.publicissapient.kpidashboard.apis.model.MasterResponse;
@@ -437,6 +438,30 @@ public class KpiHelperServiceTest {
 		when(configHelperService.loadFieldMappingStructure()).thenReturn(fieldMappingStructureList);
 		assertNotNull(
 				kpiHelperService.fetchFieldMappingStructureByKpiId("6335363749794a18e8a4479c", "kpi0"));
+	}
+
+	@Test
+	public void fetchFieldMappingStructureForProjectWithOnlySlingshotTool() {
+		ObjectId projectId = new ObjectId("6335363749794a18e8a4479b");
+		ProjectToolConfig slingshot = new ProjectToolConfig();
+		slingshot.setId(new ObjectId("6335363749794a18e8a4479c"));
+		slingshot.setBasicProjectConfigId(projectId);
+		slingshot.setToolName("Slingshot");
+		Map<String, List<ProjectToolConfig>> projectTools = new HashMap<>();
+		projectTools.put("Slingshot", new ArrayList<>(Arrays.asList(slingshot)));
+		Map<ObjectId, Map<String, List<ProjectToolConfig>>> toolMap = new HashMap<>();
+		toolMap.put(projectId, projectTools);
+		FieldMappingStructure threshold = new FieldMappingStructure();
+		threshold.setFieldName("thresholdValueKPI230");
+		when(configHelperService.loadFieldMappingStructure()).thenReturn(Arrays.asList(threshold));
+		when(configHelperService.getProjectToolConfigMap()).thenReturn(toolMap);
+
+		FieldMappingStructureResponse response =
+				kpiHelperService.fetchFieldMappingStructureByKpiId(projectId.toString(), "kpi230");
+
+		assertEquals("6335363749794a18e8a4479c", response.getProjectToolConfigId());
+		assertEquals(1, response.getFieldConfiguration().size());
+		assertEquals("thresholdValueKPI230", response.getFieldConfiguration().get(0).getFieldName());
 	}
 
 	@Test
