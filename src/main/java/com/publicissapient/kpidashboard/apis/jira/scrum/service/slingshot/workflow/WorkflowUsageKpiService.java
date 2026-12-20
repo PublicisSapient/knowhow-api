@@ -274,22 +274,35 @@ public abstract class WorkflowUsageKpiService
 		List<DataCount> points = periods.stream().map(p -> point(p, context)).toList();
 		DataCountGroup group = new DataCountGroup();
 		group.setFilter(filter);
+		String maturityValue = maturityValue(periods, weeksPerPeriod(filter));
+		String maturity = maturityLevel(maturityValue);
 		if (wrapByProject()) {
 			DataCount wrapper = new DataCount();
 			wrapper.setData(context.projectName());
 			wrapper.setValue(points);
 			// the footer of the card reads the maturity from the series, not from the card
-			String maturityValue = maturityValue(periods, weeksPerPeriod(filter));
-			String maturity = maturityLevel(maturityValue);
-			if (maturity != null) {
-				wrapper.setMaturity(maturity);
-				wrapper.setMaturityValue(maturityValue);
-			}
+			setMaturity(wrapper, maturity, maturityValue);
 			group.setValue(List.of(wrapper));
 		} else {
+			// stacked charts have no series to hold it: every period of the list carries it
+			points.forEach(p -> setMaturity(p, maturity, maturityValue));
 			group.setValue(points);
 		}
 		return group;
+	}
+
+	private static void setMaturity(DataCount dataCount, String maturity, String maturityValue) {
+		if (maturity != null) {
+			dataCount.setMaturity(maturity);
+			dataCount.setMaturityValue(maturityValue);
+		}
+	}
+
+	/** Runs per calendar week over the periods, 2 decimals (null when there are no periods). */
+	protected static String perWeek(long count, List<Period> periods, int weeksPerPeriod) {
+		return periods.isEmpty()
+				? null
+				: String.valueOf(round((double) count / (periods.size() * weeksPerPeriod)));
 	}
 
 	/** The last 55 calendar weeks (Monday to Sunday), most recent first, like Defect Escape Rate. */

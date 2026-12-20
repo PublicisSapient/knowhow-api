@@ -6406,7 +6406,7 @@
   },
   {
     "kpiId": "kpi230",
-    "kpiName": "Tokens per Run",
+    "kpiName": "Tokens Per Run",
     "isDeleted": "False",
     "defaultOrder": 4,
     "kpiCategory": "Slingshot",
@@ -6415,9 +6415,9 @@
     "chartType": "line",
     "xAxisLabel": "Weeks",
     "yAxisLabel": "Tokens",
-    "showTrend": false,
-    "isPositiveTrend": true,
-    "calculateMaturity": false,
+    "showTrend": true,
+    "isPositiveTrend": false,
+    "calculateMaturity": true,
     "hideOverallFilter": true,
     "kpiSource": "Jenkins",
     "kanban": false,
@@ -6430,7 +6430,17 @@
     "isAdditionalFilterSupport": false,
     "combinedKpiSource": "Slingshot",
     "kpiSubCategoryOrder": 5,
-    "thresholdValue": 1000
+    "thresholdValue": 1000,
+    "maturityRange": [
+      "-2000",
+      "2000-1500",
+      "1500-1000",
+      "1000-500",
+      "500-"
+    ],
+    "forecastModel": "thetaMethod",
+    "upperThresholdBG": "red",
+    "lowerThresholdBG": "white"
   },
   {
     "kpiId": "kpi231",
@@ -6443,9 +6453,9 @@
     "chartType": "stacked-column",
     "xAxisLabel": "Weeks",
     "yAxisLabel": "Cost",
-    "showTrend": false,
-    "isPositiveTrend": true,
-    "calculateMaturity": false,
+    "showTrend": true,
+    "isPositiveTrend": false,
+    "calculateMaturity": true,
     "hideOverallFilter": true,
     "kpiSource": "Jenkins",
     "kanban": false,
@@ -6457,7 +6467,17 @@
     "aggregationCriteria": "sum",
     "isAdditionalFilterSupport": false,
     "combinedKpiSource": "Slingshot",
-    "kpiSubCategoryOrder": 5
+    "kpiSubCategoryOrder": 5,
+    "thresholdValue": 1,
+    "maturityRange": [
+      "-5",
+      "5-2",
+      "2-1",
+      "1-0.5",
+      "0.5-"
+    ],
+    "upperThresholdBG": "red",
+    "lowerThresholdBG": "white"
   },
   {
     "kpiId": "kpi232",
@@ -6470,9 +6490,9 @@
     "chartType": "stacked-area",
     "xAxisLabel": "Weeks",
     "yAxisLabel": "Runs",
-    "showTrend": false,
+    "showTrend": true,
     "isPositiveTrend": true,
-    "calculateMaturity": false,
+    "calculateMaturity": true,
     "hideOverallFilter": true,
     "kpiSource": "Jenkins",
     "kanban": false,
@@ -6484,7 +6504,17 @@
     "aggregationCriteria": "sum",
     "isAdditionalFilterSupport": false,
     "combinedKpiSource": "Slingshot",
-    "kpiSubCategoryOrder": 5
+    "kpiSubCategoryOrder": 5,
+    "thresholdValue": 25,
+    "maturityRange": [
+      "-5",
+      "5-10",
+      "10-25",
+      "25-50",
+      "50-"
+    ],
+    "upperThresholdBG": "white",
+    "lowerThresholdBG": "red"
   },
   {
     "kpiId": "kpi233",
@@ -6526,7 +6556,7 @@
   },
   {
     "kpiId": "kpi234",
-    "kpiName": "Runs per Workflow",
+    "kpiName": "Runs Per Workflow",
     "isDeleted": "False",
     "defaultOrder": 3,
     "kpiCategory": "Slingshot",
@@ -6535,9 +6565,9 @@
     "chartType": "stacked-column",
     "xAxisLabel": "Weeks",
     "yAxisLabel": "Runs",
-    "showTrend": false,
+    "showTrend": true,
     "isPositiveTrend": true,
-    "calculateMaturity": false,
+    "calculateMaturity": true,
     "hideOverallFilter": true,
     "kpiSource": "Jenkins",
     "kanban": false,
@@ -6549,6 +6579,16 @@
     "aggregationCriteria": "sum",
     "isAdditionalFilterSupport": false,
     "combinedKpiSource": "Slingshot",
-    "kpiSubCategoryOrder": 5
+    "kpiSubCategoryOrder": 5,
+    "thresholdValue": 25,
+    "maturityRange": [
+      "-5",
+      "5-10",
+      "10-25",
+      "25-50",
+      "50-"
+    ],
+    "upperThresholdBG": "white",
+    "lowerThresholdBG": "red"
   }
 ]

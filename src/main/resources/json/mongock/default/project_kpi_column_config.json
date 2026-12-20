@@ -5422,7 +5422,7 @@
         "isDefault": true
       },
       {
-        "columnName": "Tokens per Run",
+        "columnName": "Tokens Per Run",
         "order": 6,
         "isShown": true,
         "isDefault": true

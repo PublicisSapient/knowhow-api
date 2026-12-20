@@ -155,18 +155,22 @@ class WorkflowUsageKpiServicesTest {
 		ForecastingManager manager = mock(ForecastingManager.class);
 		ReflectionTestUtils.setField(runsKpi, "forecastingManager", manager);
 		ReflectionTestUtils.setField(successKpi, "forecastingManager", manager);
+		ReflectionTestUtils.setField(tokensKpi, "forecastingManager", manager);
 		ReflectionTestUtils.setField(costKpi, "forecastingManager", manager);
 
 		runsKpi.addForecasts(runsKpi.buildGroups(TODAY, List.of(), CONTEXT));
 		successKpi.addForecasts(successKpi.buildGroups(TODAY, List.of(), CONTEXT));
+		tokensKpi.addForecasts(tokensKpi.buildGroups(TODAY, List.of(), CONTEXT));
 		costKpi.addForecasts(costKpi.buildGroups(TODAY, List.of(), CONTEXT));
 
-		// Weekly, Bi-Weekly and Monthly series for each of the two line KPIs, nothing
-		// for the area KPI
+		// Weekly, Bi-Weekly and Monthly series for each of the three line KPIs, nothing
+		// for the stacked KPI
 		verify(manager, times(3))
 				.addForecastsToDataCount(any(DataCount.class), anyList(), eq("kpi229"));
 		verify(manager, times(3))
 				.addForecastsToDataCount(any(DataCount.class), anyList(), eq("kpi233"));
+		verify(manager, times(3))
+				.addForecastsToDataCount(any(DataCount.class), anyList(), eq("kpi230"));
 		verifyNoMoreInteractions(manager);
 	}
 
@@ -176,11 +180,53 @@ class WorkflowUsageKpiServicesTest {
 		fieldMapping.setThresholdValueKPI229("30");
 		fieldMapping.setThresholdValueKPI233("92.5");
 		fieldMapping.setThresholdValueKPI230("1200");
+		fieldMapping.setThresholdValueKPI231("2.5");
+		fieldMapping.setThresholdValueKPI232("40");
+		fieldMapping.setThresholdValueKPI234("35");
 
 		assertEquals(30.0, runsKpi.calculateThresholdValue(fieldMapping));
 		assertEquals(92.5, successKpi.calculateThresholdValue(fieldMapping));
 		assertEquals(1200.0, tokensKpi.calculateThresholdValue(fieldMapping));
-		assertNull(costKpi.calculateThresholdValue(fieldMapping));
+		assertEquals(2.5, costKpi.calculateThresholdValue(fieldMapping));
+		assertEquals(40.0, modelKpi.calculateThresholdValue(fieldMapping));
+		assertEquals(35.0, perWorkflowKpi.calculateThresholdValue(fieldMapping));
+	}
+
+	@Test
+	void stackedKpisCarryTheMaturityOnEveryPeriodOfTheList() {
+		ConfigHelperService config = mock(ConfigHelperService.class);
+		when(config.calculateMaturity())
+				.thenReturn(Map.of("kpi234", List.of("-5", "5-10", "10-25", "25-50", "50-")));
+		CommonService common = mock(CommonService.class);
+		when(common.getMaturityLevel(anyList(), eq("kpi234"), eq("0.25"))).thenReturn("1");
+		ReflectionTestUtils.setField(perWorkflowKpi, "configHelper", config);
+		ReflectionTestUtils.setField(perWorkflowKpi, "commonService", common);
+		// 3 runs over the 12 weeks of the window: 0.25 runs a week
+		List<SlingshotTaskRun> runs =
+				List.of(run("completed", TODAY), run("completed", TODAY), run("error", TODAY));
+
+		List<DataCount> weekly = points(perWorkflowKpi.buildGroups(TODAY, runs, CONTEXT).get(0));
+
+		assertEquals(12, weekly.size());
+		weekly.forEach(
+				p -> {
+					assertEquals("1", p.getMaturity());
+					assertEquals("0.25", p.getMaturityValue());
+				});
+	}
+
+	@Test
+	void tokensPerRunMaturityIsTheAverageTokensOfTheCompletedRuns() {
+		List<SlingshotTaskRun> runs =
+				List.of(
+						completed("wf-notes", "gpt-a", 0.01, 100, 50, 20),
+						completed("wf-notes", "gpt-a", 0.01, 300, 150, 60),
+						run("error", TODAY));
+		WorkflowUsageKpiService.Period week = new WorkflowUsageKpiService.Period("w", TODAY, runs);
+
+		// the run totals are 170 and 510
+		assertEquals("340.0", tokensKpi.maturityValue(List.of(week), 1));
+		assertNull(tokensKpi.maturityValue(List.of(), 1));
 	}
 
 	@Test
@@ -319,7 +365,7 @@ class WorkflowUsageKpiServicesTest {
 		assertEquals(2, point.getHoverValue().get("Completed Runs"));
 		assertEquals(200.0, point.getHoverValue().get("Prompt Tokens"));
 		assertEquals(140.0, point.getHoverValue().get("Completion Tokens"));
-		assertEquals(340.0, point.getHoverValue().get("Tokens per Run"));
+		assertEquals(340.0, point.getHoverValue().get("Tokens Per Run"));
 	}
 
 	@Test

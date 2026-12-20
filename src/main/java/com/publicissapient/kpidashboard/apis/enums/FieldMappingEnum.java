@@ -996,10 +996,10 @@ public enum FieldMappingEnum {
 	// entries
 	// keep field-mapping save/load working
 	KPI229("Workflow Runs", KPISource.JENKINS.name(), List.of("thresholdValueKPI229")),
-	KPI230("Tokens per Run", KPISource.JENKINS.name(), List.of("thresholdValueKPI230")),
-	KPI231("AI Cost", KPISource.JENKINS.name(), List.of()),
-	KPI232("LLM Model Mix", KPISource.JENKINS.name(), List.of()),
-	KPI234("Runs per Workflow", KPISource.JENKINS.name(), List.of()),
+	KPI230("Tokens Per Run", KPISource.JENKINS.name(), List.of("thresholdValueKPI230")),
+	KPI231("AI Cost", KPISource.JENKINS.name(), List.of("thresholdValueKPI231")),
+	KPI232("LLM Model Mix", KPISource.JENKINS.name(), List.of("thresholdValueKPI232")),
+	KPI234("Runs Per Workflow", KPISource.JENKINS.name(), List.of("thresholdValueKPI234")),
 	KPI233("Workflow Success Rate", KPISource.JENKINS.name(), List.of("thresholdValueKPI233")),
 	KPI311(
 			"Story Hygiene",

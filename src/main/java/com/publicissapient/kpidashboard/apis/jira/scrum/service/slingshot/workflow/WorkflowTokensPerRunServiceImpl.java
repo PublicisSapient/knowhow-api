@@ -33,7 +33,7 @@ import com.publicissapient.kpidashboard.common.model.application.FieldMapping;
 import com.publicissapient.kpidashboard.common.model.slingshot.SlingshotTaskRun;
 
 /**
- * Tokens per Run (kpi230): average of the token counts Slingshot reports for a completed run, shown
+ * Tokens Per Run (kpi230): average of the token counts Slingshot reports for a completed run, shown
  * as reported, as a line with the project target. In the stored runs Slingshot's total equals
  * prompt + completion; the prompt and completion counts are in the hover and the export as
  * reported.
@@ -61,6 +61,22 @@ public class WorkflowTokensPerRunServiceImpl extends WorkflowUsageKpiService {
 	}
 
 	@Override
+	protected boolean forecast() {
+		return true;
+	}
+
+	/** Maturity: the tokens Slingshot reports per completed run over the periods. */
+	@Override
+	protected String maturityValue(List<Period> periods, int weeksPerPeriod) {
+		List<SlingshotTaskRun> completed =
+				periods.stream()
+						.flatMap(p -> p.runs().stream())
+						.filter(WorkflowUsageKpiService::isCompleted)
+						.toList();
+		return completed.isEmpty() ? null : String.valueOf(averages(completed).get(TOTAL));
+	}
+
+	@Override
 	public Double calculateThresholdValue(FieldMapping fieldMapping) {
 		return calculateThresholdValue(
 				fieldMapping.getThresholdValueKPI230(), KPICode.WORKFLOW_TOKENS_PER_RUN.getKpiId());
@@ -76,7 +92,7 @@ public class WorkflowTokensPerRunServiceImpl extends WorkflowUsageKpiService {
 		hover.put("Completed Runs", completed.size());
 		hover.put("Prompt Tokens", avg.get(PROMPT));
 		hover.put("Completion Tokens", avg.get(COMPLETION));
-		hover.put("Tokens per Run", avg.get(TOTAL));
+		hover.put("Tokens Per Run", avg.get(TOTAL));
 
 		DataCount dc = new DataCount();
 		dc.setSProjectName(context.projectName());

@@ -39,10 +39,12 @@ import io.mongock.api.annotations.RollbackExecution;
  * ids are not in display order: kpi233 (success rate) was split out of kpi229 and kpi234 (runs per
  * workflow) came last.
  *
- * <p>Workflow Runs and Workflow Success Rate are line charts with forecast, a project level
- * threshold and (success rate only) a maturity. The KPIs are served through the Jenkins KPI route
- * (kpiSource Jenkins) and shown for projects that have the Slingshot tool (combinedKpiSource
- * Slingshot).
+ * <p>Every KPI has a project level threshold, a trend and a maturity; the line charts (runs,
+ * success rate, tokens per run) also have a forecast. The maturity bands and default targets are
+ * starting values, not Slingshot's: they can be changed in kpi_master and per project in Settings.
+ *
+ * <p>The KPIs are served through the Jenkins KPI route (kpiSource Jenkins) and shown for projects
+ * that have the Slingshot tool (combinedKpiSource Slingshot).
  */
 @ChangeUnit(
 		id = "slingshot_workflow_usage_kpis",
@@ -63,7 +65,13 @@ public class WorkflowUsageKpisChangeUnit {
 	private static final List<String> KPI_IDS =
 			List.of("kpi229", "kpi230", "kpi231", "kpi232", "kpi233", "kpi234");
 	private static final List<String> THRESHOLD_FIELDS =
-			List.of("thresholdValueKPI229", "thresholdValueKPI230", "thresholdValueKPI233");
+			List.of(
+					"thresholdValueKPI229",
+					"thresholdValueKPI230",
+					"thresholdValueKPI231",
+					"thresholdValueKPI232",
+					"thresholdValueKPI233",
+					"thresholdValueKPI234");
 
 	@Execution
 	public void execution(MongoTemplate mongoTemplate) {
@@ -92,7 +100,7 @@ public class WorkflowUsageKpisChangeUnit {
 				mongoTemplate,
 				kpi(
 								"kpi230",
-								"Tokens per Run",
+								"Tokens Per Run",
 								4,
 								"line",
 								"Tokens",
@@ -102,41 +110,63 @@ public class WorkflowUsageKpisChangeUnit {
 								"Average tokens Slingshot reports for a completed workflow run in the period, shown as"
 										+ " reported: prompt and completion tokens (the run total is their sum). Runs that ended in error are not"
 										+ " counted.")
-						.append("thresholdValue", 1000),
+						.append("thresholdValue", 1000)
+						.append("showTrend", true)
+						.append("isPositiveTrend", false)
+						.append("calculateMaturity", true)
+						.append(
+								"maturityRange",
+								Arrays.asList("-2000", "2000-1500", "1500-1000", "1000-500", "500-"))
+						.append("forecastModel", "thetaMethod")
+						.append("upperThresholdBG", "red")
+						.append("lowerThresholdBG", "white"),
 				Arrays.asList(
 						"Days/Weeks",
 						"Workflow",
 						"Completed Runs",
 						"Prompt Tokens",
 						"Completion Tokens",
-						"Tokens per Run"));
+						"Tokens Per Run"));
 		upsertKpi(
 				mongoTemplate,
 				kpi(
-						"kpi231",
-						"AI Cost",
-						5,
-						"stacked-column",
-						"",
-						"Cost",
-						"sum",
-						321,
-						"Cost of the completed workflow runs in the period, split by workflow. It is the sum of"
-								+ " the cost Slingshot reports for each run (Slingshot gives no currency)."),
+								"kpi231",
+								"AI Cost",
+								5,
+								"stacked-column",
+								"",
+								"Cost",
+								"sum",
+								321,
+								"Cost of the completed workflow runs in the period, split by workflow. It is the sum of"
+										+ " the cost Slingshot reports for each run (Slingshot gives no currency).")
+						.append("showTrend", true)
+						.append("isPositiveTrend", false)
+						.append("thresholdValue", 1)
+						.append("calculateMaturity", true)
+						.append("maturityRange", Arrays.asList("-5", "5-2", "2-1", "1-0.5", "0.5-"))
+						.append("upperThresholdBG", "red")
+						.append("lowerThresholdBG", "white"),
 				Arrays.asList("Days/Weeks", "Workflow", "Completed Runs", "Cost"));
 		upsertKpi(
 				mongoTemplate,
 				kpi(
-						"kpi232",
-						"LLM Model Mix",
-						6,
-						"stacked-area",
-						"Runs",
-						"Runs",
-						"sum",
-						322,
-						"Number of completed workflow runs per LLM model in the period. The hover shows each"
-								+ " model's share of the runs and their cost."),
+								"kpi232",
+								"LLM Model Mix",
+								6,
+								"stacked-area",
+								"Runs",
+								"Runs",
+								"sum",
+								322,
+								"Number of completed workflow runs per LLM model in the period. The hover shows each"
+										+ " model's share of the runs and their cost.")
+						.append("showTrend", true)
+						.append("thresholdValue", 25)
+						.append("calculateMaturity", true)
+						.append("maturityRange", Arrays.asList("-5", "5-10", "10-25", "25-50", "50-"))
+						.append("upperThresholdBG", "white")
+						.append("lowerThresholdBG", "red"),
 				Arrays.asList("Days/Weeks", "Model", "Completed Runs", "Share %", "Cost"));
 		upsertKpi(
 				mongoTemplate,
@@ -163,16 +193,22 @@ public class WorkflowUsageKpisChangeUnit {
 		upsertKpi(
 				mongoTemplate,
 				kpi(
-						"kpi234",
-						"Runs per Workflow",
-						3,
-						"stacked-column",
-						"Runs",
-						"Runs",
-						"sum",
-						324,
-						"Number of workflow runs started in the period, per workflow. Every run counts, whatever"
-								+ " its status; the hover shows how many completed and how many ended in error."),
+								"kpi234",
+								"Runs Per Workflow",
+								3,
+								"stacked-column",
+								"Runs",
+								"Runs",
+								"sum",
+								324,
+								"Number of workflow runs started in the period, per workflow. Every run counts, whatever"
+										+ " its status; the hover shows how many completed and how many ended in error.")
+						.append("showTrend", true)
+						.append("thresholdValue", 25)
+						.append("calculateMaturity", true)
+						.append("maturityRange", Arrays.asList("-5", "5-10", "10-25", "25-50", "50-"))
+						.append("upperThresholdBG", "white")
+						.append("lowerThresholdBG", "red"),
 				Arrays.asList("Days/Weeks", "Workflow", "Completed Runs", "Error Runs", "Total Runs"));
 		THRESHOLD_FIELDS.forEach(field -> upsertThresholdField(mongoTemplate, field));
 		setSandboxTabOrder(mongoTemplate, SANDBOX_TAB_ORDER);

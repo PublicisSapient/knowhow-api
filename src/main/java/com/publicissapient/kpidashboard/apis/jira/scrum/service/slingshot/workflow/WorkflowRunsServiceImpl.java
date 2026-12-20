@@ -68,10 +68,7 @@ public class WorkflowRunsServiceImpl extends WorkflowUsageKpiService {
 	/** Maturity of a series: the runs started per week over the periods of the series. */
 	@Override
 	protected String maturityValue(List<Period> periods, int weeksPerPeriod) {
-		long runs = periods.stream().mapToLong(p -> p.runs().size()).sum();
-		return periods.isEmpty()
-				? null
-				: String.valueOf(round((double) runs / (periods.size() * weeksPerPeriod)));
+		return perWeek(periods.stream().mapToLong(p -> p.runs().size()).sum(), periods, weeksPerPeriod);
 	}
 
 	@Override

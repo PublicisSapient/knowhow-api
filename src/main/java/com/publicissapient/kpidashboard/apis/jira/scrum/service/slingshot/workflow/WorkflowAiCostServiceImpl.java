@@ -29,6 +29,7 @@ import com.publicissapient.kpidashboard.apis.enums.KPICode;
 import com.publicissapient.kpidashboard.apis.enums.KPIExcelColumn;
 import com.publicissapient.kpidashboard.apis.model.KPIExcelData;
 import com.publicissapient.kpidashboard.common.model.application.DataCount;
+import com.publicissapient.kpidashboard.common.model.application.FieldMapping;
 import com.publicissapient.kpidashboard.common.model.slingshot.SlingshotTaskRun;
 
 /** AI Cost (kpi231): cost Slingshot reports for the completed runs, one series per workflow. */
@@ -43,6 +44,27 @@ public class WorkflowAiCostServiceImpl extends WorkflowUsageKpiService {
 	@Override
 	protected KPIExcelColumn excelColumn() {
 		return KPIExcelColumn.WORKFLOW_AI_COST;
+	}
+
+	@Override
+	public Double calculateThresholdValue(FieldMapping fieldMapping) {
+		return calculateThresholdValue(
+				fieldMapping.getThresholdValueKPI231(), KPICode.WORKFLOW_AI_COST.getKpiId());
+	}
+
+	/** Maturity: the cost of the completed runs per week over the periods (as reported). */
+	@Override
+	protected String maturityValue(List<Period> periods, int weeksPerPeriod) {
+		if (periods.isEmpty()) {
+			return null;
+		}
+		double cost =
+				periods.stream()
+						.flatMap(p -> p.runs().stream())
+						.filter(WorkflowUsageKpiService::isCompleted)
+						.mapToDouble(r -> nz(r.getTotalCost()))
+						.sum();
+		return String.valueOf(round(cost / (periods.size() * weeksPerPeriod)));
 	}
 
 	@Override

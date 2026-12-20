@@ -29,6 +29,7 @@ import com.publicissapient.kpidashboard.apis.enums.KPICode;
 import com.publicissapient.kpidashboard.apis.enums.KPIExcelColumn;
 import com.publicissapient.kpidashboard.apis.model.KPIExcelData;
 import com.publicissapient.kpidashboard.common.model.application.DataCount;
+import com.publicissapient.kpidashboard.common.model.application.FieldMapping;
 import com.publicissapient.kpidashboard.common.model.slingshot.SlingshotTaskRun;
 
 /**
@@ -45,6 +46,23 @@ public class WorkflowLlmModelMixServiceImpl extends WorkflowUsageKpiService {
 	@Override
 	protected KPIExcelColumn excelColumn() {
 		return KPIExcelColumn.WORKFLOW_LLM_MODEL_MIX;
+	}
+
+	@Override
+	public Double calculateThresholdValue(FieldMapping fieldMapping) {
+		return calculateThresholdValue(
+				fieldMapping.getThresholdValueKPI232(), KPICode.WORKFLOW_LLM_MODEL_MIX.getKpiId());
+	}
+
+	/** Maturity: the completed runs per week over the periods. */
+	@Override
+	protected String maturityValue(List<Period> periods, int weeksPerPeriod) {
+		return perWeek(
+				periods.stream()
+						.mapToLong(p -> p.runs().stream().filter(WorkflowUsageKpiService::isCompleted).count())
+						.sum(),
+				periods,
+				weeksPerPeriod);
 	}
 
 	@Override

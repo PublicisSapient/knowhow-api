@@ -452,7 +452,7 @@ public class KPIExcelData {
 	@JsonProperty("Completion Tokens")
 	private String completionTokens;
 
-	@JsonProperty("Tokens per Run")
+	@JsonProperty("Tokens Per Run")
 	private String tokensPerRun;
 
 	@JsonProperty("Cost")
