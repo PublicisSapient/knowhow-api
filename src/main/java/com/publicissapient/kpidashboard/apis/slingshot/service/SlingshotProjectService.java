@@ -40,7 +40,8 @@ public class SlingshotProjectService {
 	 * Fetches the Slingshot projects visible to the token stored on the given connection.
 	 *
 	 * @param connectionId id of a Slingshot connection
-	 * @return the projects, or an empty list if the connection is missing or the call fails
+	 * @return the projects, or an empty list if the connection is missing, its token cannot be read
+	 *     or the call fails
 	 */
 	public List<SlingshotProjectDto> getProjects(String connectionId) {
 		Connection connection = connectionRepository.findById(new ObjectId(connectionId)).orElse(null);
@@ -49,8 +50,16 @@ public class SlingshotProjectService {
 			return List.of();
 		}
 
+		String token = decryptToken(connection.getPassword());
+		if (StringUtils.isBlank(token)) {
+			log.error(
+					"Slingshot connection {} has no readable token; edit the connection and save its token again",
+					connectionId);
+			return List.of();
+		}
+
 		HttpHeaders headers = new HttpHeaders();
-		headers.setBearerAuth(restAPIUtils.decryptPassword(connection.getPassword()));
+		headers.setBearerAuth(token);
 		headers.setAccept(List.of(MediaType.APPLICATION_JSON));
 
 		String filter = customApiConfig.getSlingshotProjectFilter();
@@ -70,6 +79,18 @@ public class SlingshotProjectService {
 					connectionId,
 					ex.getMessage());
 			return List.of();
+		}
+	}
+
+	/**
+	 * The token is stored AES-encrypted. A connection saved before that was the case holds the plain
+	 * token, which is not valid base64, so decrypting it fails.
+	 */
+	private String decryptToken(String storedToken) {
+		try {
+			return restAPIUtils.decryptPassword(storedToken);
+		} catch (IllegalArgumentException ex) {
+			return null;
 		}
 	}
 }

@@ -151,6 +151,19 @@ class SlingshotProjectServiceTest {
 	}
 
 	@Test
+	void returnsEmptyListWhenTheStoredTokenIsPlainTextAndCannotBeDecrypted() {
+		Connection connection = new Connection();
+		connection.setPassword("plain_token");
+		when(connectionRepository.findById(new ObjectId(connectionId)))
+				.thenReturn(Optional.of(connection));
+		when(restAPIUtils.decryptPassword("plain_token"))
+				.thenThrow(new IllegalArgumentException("Illegal base64 character 5f"));
+
+		assertTrue(service.getProjects(connectionId).isEmpty());
+		server.verify();
+	}
+
+	@Test
 	void returnsEmptyListWhenSlingshotCallFails() {
 		givenConnectionWithToken();
 		server

@@ -251,8 +251,12 @@ public class RefinementToDefectLinkageServiceImplTest {
 		assertEquals(DayOfWeek.MONDAY, start.getDayOfWeek());
 		assertEquals(LocalTime.MIDNIGHT, start.toLocalTime());
 		// the oldest plotted week is the one containing today-11w, never earlier
-		assertFalse(start.toLocalDate().isAfter(LocalDate.now().minusWeeks(11)));
-		assertTrue(start.toLocalDate().isAfter(LocalDate.now().minusWeeks(13)));
+		// ("today" is the
+		// service's own UTC clock, which can be a day apart from the machine's local
+		// date)
+		LocalDate today = DateUtil.getTodayTime().toLocalDate();
+		assertFalse(start.toLocalDate().isAfter(today.minusWeeks(11)));
+		assertTrue(start.toLocalDate().isAfter(today.minusWeeks(13)));
 	}
 
 	@Test
@@ -260,7 +264,9 @@ public class RefinementToDefectLinkageServiceImplTest {
 		LocalDateTime start = RefinementToDefectLinkageServiceImpl.windowStart(CommonConstant.MONTH, 6);
 		assertEquals(1, start.getDayOfMonth());
 		assertEquals(LocalTime.MIDNIGHT, start.toLocalTime());
-		assertEquals(LocalDate.now().minusMonths(5).getMonthValue(), start.getMonthValue());
+		assertEquals(
+				DateUtil.getTodayTime().toLocalDate().minusMonths(5).getMonthValue(),
+				start.getMonthValue());
 	}
 
 	// ------------------------------------------------------------------
@@ -684,8 +690,12 @@ public class RefinementToDefectLinkageServiceImplTest {
 		issue.setStatus("Closed");
 		issue.setPriority("P1");
 		issue.setUrl("http://jira/" + number);
+		// the service reads created dates as local time and converts them to UTC, so
+		// build the date
+		// from the local clock; starting from UTC would shift it twice on a non-UTC
+		// machine
 		issue.setCreatedDate(
-				DateUtil.getTodayTime()
+				LocalDateTime.now()
 						.format(java.time.format.DateTimeFormatter.ofPattern(DateUtil.TIME_FORMAT)));
 		issue.setBasicProjectConfigId(PROJECT_CONFIG_ID.toString());
 		return issue;

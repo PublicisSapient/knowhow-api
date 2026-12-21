@@ -48,7 +48,11 @@ public class SlingshotProjectController {
 		List<SlingshotProjectDto> projects = slingshotProjectService.getProjects(connectionId);
 		ServiceResponse response =
 				projects.isEmpty()
-						? new ServiceResponse(false, "No slingshot projects found", null)
+						? new ServiceResponse(
+								false,
+								"No Slingshot workspaces found. Check the token of this connection; if the connection"
+										+ " was saved earlier, edit it and save the token again.",
+								null)
 						: new ServiceResponse(true, "Fetched successfully", projects);
 		return ResponseEntity.status(HttpStatus.OK).body(response);
 	}
